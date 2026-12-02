@@ -24,6 +24,7 @@
 - [▶️ Examples](#️-examples)
 - [🧪 Running Tests](#-running-tests)
 - [🗂️ Supported Clients](#️-supported-clients)
+- [🤖 MCP Server](#-mcp-server)
 - [📝 Changelog](CHANGELOG.md)
 - [📄 License](#-license)
 
@@ -282,6 +283,12 @@ CI additionally runs the suite on **macOS and Windows**, checks formatting and c
 | 📡 `CryptoDataStream` | Streaming | Real-time crypto trades, quotes, bars, orderbooks |
 | 📡 `OptionDataStream` | Streaming | Real-time options trades and quotes |
 | 📡 `NewsDataStream` | Streaming | Real-time news events |
+
+---
+
+## 🤖 MCP Server
+
+[**alpacars-mcp**](https://github.com/kfuangsung/alpacars-mcp) is a [Model Context Protocol](https://modelcontextprotocol.io) server built on `alpacars`. It lets Claude and other MCP clients read your Alpaca account and market data, and place orders. It runs locally over stdio, uses paper trading by default (live trading needs an explicit `--live`), and has a `--read-only` mode that removes every tool that places, changes or cancels orders. Installation and client setup are covered in its [README](https://github.com/kfuangsung/alpacars-mcp#readme).
 
 ---
 
