@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-05
+
+Breaking release, synced with Alpaca's changelog through 2026-12-04. It fixes rebalancing portfolios, whose conditions were never read, and adds event contract orders. Migrating:
+- `create_transfer_for_account(id, &req)` → `create_transfer_for_account(id, &req, None)`, or pass an idempotency key.
+- `update_portfolio_by_id` takes an `UpdatePortfolioRequest`; `Portfolio.rebalancing_conditions` → `.rebalance_conditions`.
+- `OrderRequest` struct literals need `event_outcome: None, expires_at: None` (or `..` from a constructor).
+- `Trade.update` is a `StockTradeUpdate`; `Identity.tax_id` is gone (it was always `None`).
+
 ### Fixed
 - **A rebalancing portfolio's conditions were never read.** `Portfolio` looked for `rebalancing_conditions`, but the API returns them as `rebalance_conditions`, so the field was always `None`. It is now `Portfolio.rebalance_conditions: Vec<RebalanceCondition>`, empty when the portfolio has none. **Breaking.**
 
@@ -404,7 +412,8 @@ Catch-up with the Alpaca changelog for 2026-07-16 through 2026-07-29.
 ### Fixed
 - Silent failures in the WebSocket connection, `TradingStream`, and live stream handlers now surface via tracing instead of failing silently.
 
-[Unreleased]: https://github.com/kfuangsung/alpacars/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/kfuangsung/alpacars/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/kfuangsung/alpacars/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/kfuangsung/alpacars/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/kfuangsung/alpacars/compare/v0.7.2...v0.8.0
 [0.7.2]: https://github.com/kfuangsung/alpacars/compare/v0.7.1...v0.7.2
