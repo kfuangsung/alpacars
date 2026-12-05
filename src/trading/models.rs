@@ -70,6 +70,8 @@ pub struct Position {
     pub prev_swap_rate: Option<String>,
     pub usd: Option<UsdPositionValues>,
     pub qty_available: Option<String>,
+    /// The event contract outcome held; `None` for other asset classes.
+    pub event_outcome: Option<EventOutcome>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -95,6 +97,8 @@ pub struct Order {
     pub submitted_at: Option<Timestamp>,
     pub filled_at: Option<Timestamp>,
     pub expired_at: Option<Timestamp>,
+    /// When the order expires: the request's `expires_at` for `gtd`, otherwise set by Alpaca
+    /// from the time in force and the asset's trading session.
     pub expires_at: Option<Timestamp>,
     pub canceled_at: Option<Timestamp>,
     pub failed_at: Option<Timestamp>,
@@ -142,6 +146,8 @@ pub struct Order {
     pub commission_bps: Option<String>,
     /// Broker API: the order's settlement currency; `None` when it has none.
     pub settlement_currency: Option<String>,
+    /// The event contract outcome traded; `None` for other asset classes.
+    pub event_outcome: Option<EventOutcome>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -225,8 +231,8 @@ pub struct Market {
     pub bic: Option<String>,
 }
 
-/// One trading day. Session times are absolute instants; pre-, post-market and lunch sessions
-/// are `None` where the market has none.
+/// One trading day. Session times are absolute instants; overnight, pre-, post-market and lunch
+/// sessions are `None` where the market has none.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct MarketCalendarDay {
@@ -239,6 +245,9 @@ pub struct MarketCalendarDay {
     pub post_end: Option<Timestamp>,
     pub lunch_start: Option<Timestamp>,
     pub lunch_end: Option<Timestamp>,
+    /// Start of the overnight session, on the previous calendar day.
+    pub overnight_start: Option<Timestamp>,
+    pub overnight_end: Option<Timestamp>,
     pub settlement_date: Option<Date>,
 }
 

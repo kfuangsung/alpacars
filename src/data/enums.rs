@@ -205,3 +205,37 @@ impl std::fmt::Display for TimeFrame {
         write!(f, "{}", self.value())
     }
 }
+
+/// A stock trade's `u`: set only on a trade that was corrected or canceled after the fact.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+#[non_exhaustive]
+pub enum StockTradeUpdate {
+    /// The trade has been canceled.
+    Canceled,
+    /// The trade has been corrected; this record is no longer valid.
+    Incorrect,
+    /// This trade is the correction of an earlier, incorrect one.
+    Corrected,
+    /// A value this version of the crate does not recognize yet. Alpaca adds values over
+    /// time; this keeps such responses parseable. Not meaningful to send in a request.
+    #[serde(other)]
+    Unknown,
+}
+
+/// A crypto trade's taker side (`tks`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub enum TakerSide {
+    #[serde(rename = "B")]
+    Buy,
+    #[serde(rename = "S")]
+    Sell,
+    /// The venue did not report the taker side (`-`).
+    #[serde(rename = "-")]
+    Unreported,
+    /// A value this version of the crate does not recognize yet. Alpaca adds values over
+    /// time; this keeps such responses parseable. Not meaningful to send in a request.
+    #[serde(other)]
+    Unknown,
+}

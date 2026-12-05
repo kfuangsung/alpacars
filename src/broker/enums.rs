@@ -501,6 +501,10 @@ pub enum TaxIdType {
     /// Malaysia ROC (Companies Commission Registration Number), for entities
     #[serde(rename = "MYS_ROC")]
     MysRoc,
+    /// Malaysia TIN (Tax Identification Number), for individuals without a MyKad, such as
+    /// Employment Pass holders: `IG` followed by 9–11 digits
+    #[serde(rename = "MYS_TIN")]
+    MysTin,
     /// Namibia TIN (Tax Identification Number), for individuals and entities
     #[serde(rename = "NAM_TIN")]
     NamTin,
@@ -913,6 +917,9 @@ pub enum UploadDocumentMimeType {
     Jpeg,
     #[serde(rename = "image/png")]
     Png,
+    /// Accepted only when `document_type` is `W8ben`.
+    #[serde(rename = "application/json")]
+    Json,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -1097,6 +1104,41 @@ pub enum PortfolioStatus {
 pub enum WeightType {
     Cash,
     Asset,
+    /// A value this version of the crate does not recognize yet. Alpaca adds values over
+    /// time; this keeps such responses parseable. Not meaningful to send in a request.
+    #[serde(other)]
+    Unknown,
+}
+
+/// What triggers an automatic rebalance.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum RebalanceConditionType {
+    /// A holding drifts from its target weight by more than `percent`.
+    DriftBand,
+    /// A day on a `Weekly`, `Monthly`, `Quarterly` or `Annually` schedule, given by `day`.
+    Calendar,
+    /// The portfolio is updated. Has no sub-type.
+    OnPortfolioUpdate,
+    /// A value this version of the crate does not recognize yet. Alpaca adds values over
+    /// time; this keeps such responses parseable. Not meaningful to send in a request.
+    #[serde(other)]
+    Unknown,
+}
+
+/// Refines a [`RebalanceConditionType`]: `Absolute` or `Relative` for a drift band, and the
+/// schedule for a calendar condition.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum RebalanceConditionSubType {
+    Absolute,
+    Relative,
+    Weekly,
+    Monthly,
+    Quarterly,
+    Annually,
     /// A value this version of the crate does not recognize yet. Alpaca adds values over
     /// time; this keeps such responses parseable. Not meaningful to send in a request.
     #[serde(other)]

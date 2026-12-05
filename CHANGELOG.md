@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **A rebalancing portfolio's conditions were never read.** `Portfolio` looked for `rebalancing_conditions`, but the API returns them as `rebalance_conditions`, so the field was always `None`. It is now `Portfolio.rebalance_conditions: Vec<RebalanceCondition>`, empty when the portfolio has none. **Breaking.**
+
+### Added
+- Event contracts (prediction markets, paper trading only for now). `OrderRequest.event_outcome` (`EventOutcome`: `Yes`, `No`) is required on event contract orders; `Order` and `Position` report it. Also `AssetClass::EventContract` and `AssetExchange::Kalshi`.
+- `TimeInForce::Gtd` with `OrderRequest.expires_at` (event contracts only).
+- `RebalanceCondition`, with the `drift_band`, `calendar` and `on_portfolio_update` constructors, and its `RebalanceConditionType` and `RebalanceConditionSubType` enums. A portfolio's conditions can be sent back unchanged.
+- `UpdatePortfolioRequest` for `update_portfolio_by_id`. `rebalance_conditions: Some(vec![])` removes every condition; `None` leaves them unchanged.
+- `create_transfer_for_account` takes an `idempotency_key`, sent as the `Idempotency-Key` header. A retry with the same key and request returns the original transfer instead of creating a second one.
+- `StockHistoricalDataClient::with_end_user_id` sends an `End-User-Id` header on every request, so Broker partners can have market data usage reported per end user.
+- `Trade.taker_side` (`TakerSide`: `Buy`, `Sell`, `Unreported`) on crypto trades.
+- `MarketCalendarDay.overnight_start` and `.overnight_end`.
+- `TaxIdType::MysTin` (Malaysia TIN, for individuals without a MyKad).
+- `UploadDocumentMimeType::Json`, which W-8BEN uploads accept.
+
+### Changed
+- **Breaking:** `create_transfer_for_account` takes a third argument, `idempotency_key: Option<&str>`. Pass `None` to keep the old behavior.
+- **Breaking:** `update_portfolio_by_id` takes an `&UpdatePortfolioRequest` instead of a `&serde_json::Value`.
+- **Breaking:** `CreatePortfolioRequest.rebalance_conditions` is an `Option<Vec<RebalanceCondition>>` instead of raw JSON.
+- **Breaking:** `Trade.update` is a `StockTradeUpdate` (`Canceled`, `Incorrect`, `Corrected`) instead of a `String`.
+- **Breaking:** `OrderRequest` gains `event_outcome` and `expires_at`. The constructors set both to `None`; a struct literal needs them added.
+
+### Removed
+- **Breaking:** `Identity.tax_id`. The API never returns the raw tax ID, only `tax_id_type`, so the field was always `None`. `CreateIdentityRequest.tax_id` is unchanged.
+
+### Security
+- `url` upgraded to 2.5.9 for RUSTSEC-2026-0592 (a stack overflow in `Url::origin()` on nested `blob:` URLs). The yanked `pin-project-lite` 0.2.17 is replaced by 0.2.19.
+
 ## [0.9.0] - 2026-11-22
 
 Breaking release, synced with Alpaca's changelog through 2026-11-20. It drops the unmaintained `chrono` for `jiff`, fixes multi-leg orders and rebalancing pagination, and checks every enum against the API reference. Migrating:

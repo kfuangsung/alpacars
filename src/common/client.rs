@@ -36,6 +36,8 @@ pub struct RestClient {
     retry_attempts: u32,
     retry_wait_secs: u64,
     retry_status_codes: Vec<u16>,
+    /// Sent on every request, after the auth headers.
+    default_headers: header::HeaderMap,
 }
 
 impl RestClient {
@@ -73,6 +75,7 @@ impl RestClient {
             retry_attempts: DEFAULT_RETRY_ATTEMPTS,
             retry_wait_secs: DEFAULT_RETRY_WAIT_SECS,
             retry_status_codes: DEFAULT_RETRY_STATUS_CODES.to_vec(),
+            default_headers: header::HeaderMap::new(),
         })
     }
 
@@ -94,6 +97,11 @@ impl RestClient {
         let mut client = self.clone();
         client.api_version = api_version.to_string();
         client
+    }
+
+    /// Send `name: value` on every request this client makes, replacing any earlier value.
+    pub(crate) fn set_default_header(&mut self, name: &'static str, value: header::HeaderValue) {
+        self.default_headers.insert(name, value);
     }
 
     pub fn build_url(&self, path: &str) -> String {
@@ -216,6 +224,7 @@ impl RestClient {
             debug!(method = %method, url, attempt = attempts, "sending request");
             let mut req = self.http.request(method.clone(), url);
             req = req.headers(self.auth_headers());
+            req = req.headers(self.default_headers.clone());
             if let Some(extra) = extra_headers {
                 req = req.headers(extra.clone());
             }
