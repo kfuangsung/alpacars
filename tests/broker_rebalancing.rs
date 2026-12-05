@@ -5,16 +5,20 @@
 //! Response fixtures follow the Portfolio / PortfolioRun / PortfolioSubscription schemas on
 //! docs.alpaca.markets/us/reference, and request bodies are asserted against the reference's
 //! own examples. An earlier fixture copied the crate's wrong `assets` key, which let
-//! `create_portfolio` ship sending a field the API does not accept.
+//! `create_portfolio` ship sending a field the API does not accept; another used the crate's
+//! `rebalancing_conditions`, so `Portfolio` never read the conditions the API returns as
+//! `rebalance_conditions` (changelog 2026-11-27).
 
 mod common;
 
 use alpacars::broker::enums::{
-    PortfolioStatus, RunInitiatedFrom, RunStatus, RunType, TradeMarker, WeightType,
+    PortfolioStatus, RebalanceConditionSubType, RebalanceConditionType, RunInitiatedFrom,
+    RunStatus, RunType, TradeMarker, WeightType,
 };
+use alpacars::broker::models::RebalanceCondition;
 use alpacars::broker::requests::{
     CreatePortfolioRequest, CreateRunRequest, CreateSubscriptionRequest, GetPortfoliosRequest,
-    GetRunsRequest, GetSubscriptionsRequest, PortfolioWeightRequest,
+    GetRunsRequest, GetSubscriptionsRequest, PortfolioWeightRequest, UpdatePortfolioRequest,
 };
 use serde_json::json;
 use uuid::Uuid;
@@ -39,7 +43,11 @@ const PORTFOLIO_JSON: &str = r#"{
     {"type": "asset", "symbol": "BND", "percent": "40"},
     {"type": "cash", "symbol": null, "percent": "5"}
   ],
-  "rebalancing_conditions": [{"type": "drift_band", "sub_type": "absolute", "percent": "5"}]
+  "rebalance_conditions": [
+    {"type": "drift_band", "sub_type": "absolute", "percent": "5", "day": null},
+    {"type": "calendar", "sub_type": "monthly", "percent": null, "day": "1"},
+    {"type": "on_portfolio_update", "sub_type": "", "percent": null, "day": null}
+  ]
 }"#;
 
 const RUN_JSON: &str = r#"{
@@ -86,7 +94,12 @@ async fn test_create_portfolio() {
                 {"type": "asset", "symbol": "BND", "percent": "40"},
                 {"type": "cash", "percent": "5"}
             ],
-            "cooldown_days": 7
+            "cooldown_days": 7,
+            "rebalance_conditions": [
+                {"type": "drift_band", "sub_type": "absolute", "percent": "5"},
+                {"type": "calendar", "sub_type": "monthly", "day": "1"},
+                {"type": "on_portfolio_update"}
+            ]
         })))
         .respond_with(ResponseTemplate::new(200).set_body_string(PORTFOLIO_JSON))
         .expect(1)
@@ -107,7 +120,7 @@ async fn test_create_portfolio() {
             },
         ],
         cooldown_days: Some(7),
-        rebalance_conditions: None,
+        rebalance_conditions: Some(conditions()),
     };
     let portfolio = client.create_portfolio(&req).await.unwrap();
 
@@ -119,7 +132,34 @@ async fn test_create_portfolio() {
     assert_eq!(weights[0].symbol.as_deref(), Some("AAPL"));
     assert_eq!(weights[2].weight_type, WeightType::Cash);
     assert_eq!(weights[2].symbol, None);
-    assert!(portfolio.rebalancing_conditions.is_some());
+    assert_eq!(portfolio.rebalance_conditions, conditions());
+}
+
+/// The three kinds of condition, as the reference's `RebalancingConditions` describes them.
+fn conditions() -> Vec<RebalanceCondition> {
+    vec![
+        RebalanceCondition::drift_band(RebalanceConditionSubType::Absolute, "5"),
+        RebalanceCondition::calendar(RebalanceConditionSubType::Monthly, "1"),
+        RebalanceCondition::on_portfolio_update(),
+    ]
+}
+
+/// A portfolio without conditions returns `[]`; `on_portfolio_update` reports `sub_type: ""`.
+#[test]
+fn test_portfolio_rebalance_conditions_shapes() {
+    let mut value: serde_json::Value = serde_json::from_str(PORTFOLIO_JSON).unwrap();
+    let parsed: alpacars::broker::models::Portfolio =
+        serde_json::from_value(value.clone()).unwrap();
+    let last = &parsed.rebalance_conditions[2];
+    assert_eq!(
+        last.condition_type,
+        RebalanceConditionType::OnPortfolioUpdate
+    );
+    assert_eq!(last.sub_type, None);
+
+    value["rebalance_conditions"] = json!([]);
+    let parsed: alpacars::broker::models::Portfolio = serde_json::from_value(value).unwrap();
+    assert!(parsed.rebalance_conditions.is_empty());
 }
 
 #[tokio::test]
@@ -364,22 +404,32 @@ async fn test_cancel_run_by_id() {
     client.cancel_run_by_id(&uuid(RUN_ID)).await.unwrap();
 }
 
-/// patch-v1-rebalancing-portfolios-portfolio_id: `cooldown_days` is the one required field.
+/// patch-v1-rebalancing-portfolios-portfolio_id: only the fields set are sent, and an empty
+/// `rebalance_conditions` (which removes every condition) is sent rather than omitted.
 #[tokio::test]
 async fn test_update_portfolio_by_id() {
     let server = MockServer::start().await;
-    let body = json!({"cooldown_days": 7, "name": "Balanced", "description": "60/40"});
     Mock::given(method("PATCH"))
         .and(path(format!("/v1/rebalancing/portfolios/{PORTFOLIO_ID}")))
-        .and(body_json(&body))
+        .and(body_json(json!({
+            "cooldown_days": 7,
+            "name": "Balanced",
+            "rebalance_conditions": []
+        })))
         .respond_with(ResponseTemplate::new(200).set_body_string(PORTFOLIO_JSON))
         .expect(1)
         .mount(&server)
         .await;
 
     let client = common::broker_client(&server.uri());
+    let req = UpdatePortfolioRequest {
+        name: Some("Balanced".to_string()),
+        cooldown_days: Some(7),
+        rebalance_conditions: Some(vec![]),
+        ..Default::default()
+    };
     let portfolio = client
-        .update_portfolio_by_id(&uuid(PORTFOLIO_ID), &body)
+        .update_portfolio_by_id(&uuid(PORTFOLIO_ID), &req)
         .await
         .unwrap();
     assert_eq!(portfolio.cooldown_days, Some(7));

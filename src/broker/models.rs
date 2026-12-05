@@ -1,5 +1,7 @@
 use crate::broker::enums::*;
-pub use crate::broker::requests::{AccountDrip, BankExtraFields, Identification};
+pub use crate::broker::requests::{
+    AccountDrip, BankExtraFields, Identification, RebalanceCondition,
+};
 use crate::trading::enums::AccountStatus;
 use crate::trading::models::Order;
 use jiff::{civil::Date, Timestamp};
@@ -26,7 +28,7 @@ pub struct Identity {
     pub middle_name: Option<String>,
     pub family_name: Option<String>,
     pub date_of_birth: Option<Date>,
-    pub tax_id: Option<String>,
+    /// The raw `tax_id` is write-only: it is never returned, only its type.
     pub tax_id_type: Option<TaxIdType>,
     pub country_of_citizenship: Option<String>,
     pub country_of_birth: Option<String>,
@@ -298,8 +300,9 @@ pub struct Portfolio {
     pub created_at: Option<Timestamp>,
     pub updated_at: Option<Timestamp>,
     pub weights: Option<Vec<PortfolioWeight>>,
-    /// The reference leaves this shape loosely specified, so it is kept as raw JSON.
-    pub rebalancing_conditions: Option<serde_json::Value>,
+    /// Conditions that trigger an automatic rebalance; empty when there are none.
+    #[serde(default)]
+    pub rebalance_conditions: Vec<RebalanceCondition>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

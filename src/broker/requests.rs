@@ -499,10 +499,104 @@ pub struct CreatePortfolioRequest {
     pub weights: Vec<PortfolioWeightRequest>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cooldown_days: Option<u32>,
-    /// Note the request spells this `rebalance_conditions`, while `Portfolio` responses use
-    /// `rebalancing_conditions` — both per the API reference.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub rebalance_conditions: Option<Vec<serde_json::Value>>,
+    pub rebalance_conditions: Option<Vec<RebalanceCondition>>,
+}
+
+/// Body of [`update_portfolio_by_id`](crate::broker::client::BrokerClient::update_portfolio_by_id).
+/// Only the fields set are changed, and at least one must be set.
+///
+/// Updating a portfolio does not rebalance its subscribers by itself: each account is
+/// rebalanced the next time one of the portfolio's conditions is met during market hours,
+/// outside its cooldown. A portfolio without conditions is only rebalanced manually.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct UpdatePortfolioRequest {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cooldown_days: Option<u32>,
+    /// Replaces every weight.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub weights: Option<Vec<PortfolioWeightRequest>>,
+    /// Replaces the current conditions. `None` leaves them unchanged; `Some(vec![])` removes
+    /// them all.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rebalance_conditions: Option<Vec<RebalanceCondition>>,
+}
+
+/// A condition that triggers an automatic rebalance. Sent in portfolio create and update
+/// requests and returned on [`Portfolio`](crate::broker::models::Portfolio), so a portfolio's
+/// conditions can be sent back unchanged. Build one with [`drift_band`](Self::drift_band),
+/// [`calendar`](Self::calendar) or [`on_portfolio_update`](Self::on_portfolio_update).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RebalanceCondition {
+    #[serde(rename = "type")]
+    pub condition_type: RebalanceConditionType,
+    /// `None` for `OnPortfolioUpdate`, which responses report as `""`.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "empty_sub_type_as_none"
+    )]
+    pub sub_type: Option<RebalanceConditionSubType>,
+    /// Drift band only: the largest allowed drift from any target weight, as a positive
+    /// decimal string with up to two decimal places.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub percent: Option<String>,
+    /// Calendar only: `Monday`–`Friday` for weekly, a day of the month from 1 to 31 for
+    /// monthly and quarterly, and `MM-DD` for annually. A day that is not a trading day
+    /// rebalances on the trading day before it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub day: Option<String>,
+}
+
+impl RebalanceCondition {
+    /// Rebalance when a holding drifts more than `percent` from its target weight, measured as
+    /// `Absolute` or `Relative` drift.
+    pub fn drift_band(sub_type: RebalanceConditionSubType, percent: impl Into<String>) -> Self {
+        Self {
+            condition_type: RebalanceConditionType::DriftBand,
+            sub_type: Some(sub_type),
+            percent: Some(percent.into()),
+            day: None,
+        }
+    }
+
+    /// Rebalance on `day` of a `Weekly`, `Monthly`, `Quarterly` or `Annually` schedule.
+    pub fn calendar(sub_type: RebalanceConditionSubType, day: impl Into<String>) -> Self {
+        Self {
+            condition_type: RebalanceConditionType::Calendar,
+            sub_type: Some(sub_type),
+            percent: None,
+            day: Some(day.into()),
+        }
+    }
+
+    /// Rebalance whenever the portfolio is updated.
+    pub fn on_portfolio_update() -> Self {
+        Self {
+            condition_type: RebalanceConditionType::OnPortfolioUpdate,
+            sub_type: None,
+            percent: None,
+            day: None,
+        }
+    }
+}
+
+fn empty_sub_type_as_none<'de, D>(
+    deserializer: D,
+) -> Result<Option<RebalanceConditionSubType>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    use serde::de::IntoDeserializer;
+    match Option::<String>::deserialize(deserializer)? {
+        None => Ok(None),
+        Some(s) if s.is_empty() => Ok(None),
+        Some(s) => RebalanceConditionSubType::deserialize(s.as_str().into_deserializer()).map(Some),
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Default)]

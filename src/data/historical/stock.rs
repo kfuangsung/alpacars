@@ -4,8 +4,10 @@ use crate::data::enums::{Adjustment, DataFeed, TimeFrame};
 use crate::data::models::*;
 use crate::error::AlpacaError;
 use jiff::Timestamp;
+use reqwest::header::HeaderValue;
 use serde::Serialize;
 use std::collections::HashMap;
+use uuid::Uuid;
 
 #[derive(Debug, Clone, Serialize, Default)]
 struct BarsParams {
@@ -238,6 +240,17 @@ impl StockHistoricalDataClient {
                 false,
             )?,
         })
+    }
+
+    /// Identify the end user these requests are made for, with an `End-User-Id` header on
+    /// every request, so Alpaca can report market data usage per end user. For Broker API
+    /// partners; it plays no part in authentication. Use one client per end user (clones are
+    /// cheap: they share the connection pool).
+    pub fn with_end_user_id(mut self, end_user_id: Uuid) -> Self {
+        let value = HeaderValue::from_str(&end_user_id.hyphenated().to_string())
+            .expect("a hyphenated UUID is a valid header value");
+        self.client.set_default_header("End-User-Id", value);
+        self
     }
 
     fn symbols_str(symbols: &[String]) -> String {

@@ -397,9 +397,9 @@ fn test_broker_account_enums_match_reference() {
         ],
         AgreementType::Unknown,
     );
-    // createaccount TaxIdType: all 235 values.
+    // createaccount TaxIdType: all 236 values.
     assert_round_trips(TAX_ID_TYPES, TaxIdType::Unknown);
-    assert_eq!(TAX_ID_TYPES.len(), 235);
+    assert_eq!(TAX_ID_TYPES.len(), 236);
 }
 
 const TAX_ID_TYPES: &[&str] = &[
@@ -556,6 +556,7 @@ const TAX_ID_TYPES: &[&str] = &[
     "MWI_TPIN",
     "MYS_MYKAD",
     "MYS_ROC",
+    "MYS_TIN",
     "NAM_TIN",
     "NGA_NIN",
     "NGA_TIN",
@@ -642,7 +643,9 @@ const TAX_ID_TYPES: &[&str] = &[
 
 #[test]
 fn test_rebalancing_enums_match_reference() {
-    use alpacars::broker::enums::{RunInitiatedFrom, RunType, TradeMarker};
+    use alpacars::broker::enums::{
+        RebalanceConditionSubType, RebalanceConditionType, RunInitiatedFrom, RunType, TradeMarker,
+    };
     // get-v1-rebalancing-runs PortfolioRunType / PortfolioRunInitiator.
     assert_round_trips(
         &["full_rebalance", "partial_liquidation", "invest_cash"],
@@ -651,6 +654,22 @@ fn test_rebalancing_enums_match_reference() {
     assert_round_trips(&["system", "api", "dashboard"], RunInitiatedFrom::Unknown);
     // post-v1-rebalancing-subscriptions TradeMarker.
     assert_round_trips(&["discretionary", "unsolicited"], TradeMarker::Unknown);
+    // post-v1-rebalancing-portfolios RebalancingConditions type / sub_type.
+    assert_round_trips(
+        &["drift_band", "calendar", "on_portfolio_update"],
+        RebalanceConditionType::Unknown,
+    );
+    assert_round_trips(
+        &[
+            "absolute",
+            "relative",
+            "weekly",
+            "monthly",
+            "quarterly",
+            "annually",
+        ],
+        RebalanceConditionSubType::Unknown,
+    );
 }
 
 #[test]
@@ -678,16 +697,40 @@ fn test_activity_enums_match_reference() {
 fn test_order_and_asset_enums_match_reference() {
     use alpacars::data::enums::Adjustment;
     use alpacars::trading::enums::{
-        AdvancedAlgorithm, AssetExchange, CommissionType, PortfolioHistoryTimeframe,
+        AdvancedAlgorithm, AssetClass, AssetExchange, CommissionType, EventOutcome,
+        PortfolioHistoryTimeframe, TimeInForce,
     };
-    // getallopenpositions ExchangeForPosition (Exchange plus the empty string).
+    // getallopenpositions ExchangeForPosition, and addassettowatchlist Exchange since it
+    // allows "" for option contracts.
     assert_round_trips(
         &[
             "AMEX", "ARCA", "BATS", "NYSE", "NASDAQ", "NYSEARCA", "OTC", "CRYPTO", "TXSE", "ERSX",
-            "CRXL", "ASCX", "INDEX", "",
+            "CRXL", "ASCX", "INDEX", "kalshi", "",
         ],
         AssetExchange::Unknown,
     );
+    // postorder TimeInForce, AssetClass and EventOutcome.
+    assert_round_trips(
+        &["day", "gtc", "opg", "cls", "ioc", "fok", "gtd"],
+        TimeInForce::Unknown,
+    );
+    assert_round_trips(
+        &[
+            "us_equity",
+            "us_option",
+            "crypto",
+            "crypto_perp",
+            "treasury",
+            "event_contract",
+            "corporate",
+            "global_equity",
+            "us_index",
+            "us_equity_chain",
+            "ipo",
+        ],
+        AssetClass::Unknown,
+    );
+    assert_round_trips(&["yes", "no"], EventOutcome::Unknown);
     // createorderforaccount CommissionType.
     assert_round_trips(&["notional", "qty", "bps"], CommissionType::Unknown);
     // postorder advanced_instructions.algorithm.
@@ -696,6 +739,29 @@ fn test_order_and_asset_enums_match_reference() {
     assert_round_trips_strict::<PortfolioHistoryTimeframe>(&["1Min", "5Min", "15Min", "1H", "1D"]);
     // stockbars stock_adjustment.
     assert_round_trips_strict::<Adjustment>(&["raw", "split", "dividend", "spin-off", "all"]);
+}
+
+#[test]
+fn test_trade_enums_match_reference() {
+    use alpacars::data::enums::{StockTradeUpdate, TakerSide};
+    // stocktrades stock_trade_update, cryptotrades crypto_taker_side.
+    assert_round_trips(
+        &["canceled", "incorrect", "corrected"],
+        StockTradeUpdate::Unknown,
+    );
+    assert_round_trips(&["B", "S", "-"], TakerSide::Unknown);
+}
+
+#[test]
+fn test_upload_document_mime_type_matches_reference() {
+    use alpacars::broker::enums::UploadDocumentMimeType;
+    // uploaddoctoaccount OwnerDocumentUploadRequest.mime_type.
+    assert_round_trips_strict::<UploadDocumentMimeType>(&[
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "application/json",
+    ]);
 }
 
 #[test]

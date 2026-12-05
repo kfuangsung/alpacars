@@ -17,7 +17,7 @@ use alpacars::broker::requests::{
 };
 use serde_json::json;
 use uuid::Uuid;
-use wiremock::matchers::{body_json, method, path, query_param};
+use wiremock::matchers::{body_json, header, method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 const ACCOUNT_ID: &str = "b1f9c2d4-5e6a-4b7c-8d9e-0f1a2b3c4d5e";
@@ -339,11 +339,62 @@ async fn test_create_ach_transfer() {
         ira: None,
     };
     let transfer = client
-        .create_transfer_for_account(&account(), &req)
+        .create_transfer_for_account(&account(), &req, None)
         .await
         .unwrap();
     assert_eq!(transfer.r#type, Some(TransferType::Ach));
     assert_eq!(transfer.status, Some(TransferStatus::Queued));
+}
+
+/// createtransferforaccount: the `Idempotency-Key` header (changelog 2026-11-27) is sent when
+/// given, and absent otherwise.
+#[tokio::test]
+async fn test_create_transfer_idempotency_key() {
+    let server = MockServer::start().await;
+    let key = "0193a1c2-7d4e-7f00-8a1b-2c3d4e5f6a7b";
+    Mock::given(method("POST"))
+        .and(path(format!("{}/transfers", base())))
+        .and(header("Idempotency-Key", key))
+        .respond_with(ResponseTemplate::new(200).set_body_string(TRANSFER_JSON))
+        .expect(1)
+        .mount(&server)
+        .await;
+    // Matches only a request that carries no key at all.
+    Mock::given(method("POST"))
+        .and(path(format!("{}/transfers", base())))
+        .and(NoHeader("idempotency-key"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(TRANSFER_JSON))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let client = common::broker_client(&server.uri());
+    let req = CreateTransferRequest {
+        transfer_type: TransferType::Ach,
+        relationship_id: Some(ACH_ID.parse().unwrap()),
+        bank_id: None,
+        amount: "500".to_string(),
+        direction: TransferDirection::Incoming,
+        additional_information: None,
+        fee_payment_method: None,
+        ira: None,
+    };
+    client
+        .create_transfer_for_account(&account(), &req, Some(key))
+        .await
+        .unwrap();
+    client
+        .create_transfer_for_account(&account(), &req, None)
+        .await
+        .unwrap();
+}
+
+struct NoHeader(&'static str);
+
+impl wiremock::Match for NoHeader {
+    fn matches(&self, request: &wiremock::Request) -> bool {
+        !request.headers.contains_key(self.0)
+    }
 }
 
 #[tokio::test]
@@ -388,7 +439,7 @@ async fn test_create_ira_wire_transfer() {
         }),
     };
     let transfer = client
-        .create_transfer_for_account(&account(), &req)
+        .create_transfer_for_account(&account(), &req, None)
         .await
         .unwrap();
     assert_eq!(transfer.r#type, Some(TransferType::Wire));

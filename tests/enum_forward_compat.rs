@@ -93,6 +93,11 @@ fn test_every_response_enum_has_unknown_fallback() {
         alpacars::trading::enums::TradeActivitySide,
         alpacars::trading::enums::CommissionType,
         alpacars::trading::enums::TokenizationTransferStatus,
+        alpacars::trading::enums::EventOutcome,
+        alpacars::broker::enums::RebalanceConditionType,
+        alpacars::broker::enums::RebalanceConditionSubType,
+        alpacars::data::enums::StockTradeUpdate,
+        alpacars::data::enums::TakerSide,
     );
 }
 

@@ -314,14 +314,29 @@ impl BrokerClient {
 
     // ── Transfers ─────────────────────────────────────────────────────────────
 
+    /// Create an ACH or wire transfer (`POST /v1/accounts/{account_id}/transfers`).
+    ///
+    /// Pass an `idempotency_key` (Alpaca recommends one in production) to make retries safe:
+    /// retrying with the same key and an identical request returns the original transfer
+    /// instead of moving money twice. Reusing the key on this account with a different request
+    /// fails with 422. Keys are case-sensitive, at most 36 characters (a UUIDv4 or UUIDv7 per
+    /// logical transfer) and scoped to the account; a key is only stored once a transfer is
+    /// created, so a retry after a failed request is processed as a new request.
     pub async fn create_transfer_for_account(
         &self,
         account_id: &Uuid,
         data: &CreateTransferRequest,
+        idempotency_key: Option<&str>,
     ) -> Result<Transfer, AlpacaError> {
-        self.client
-            .post(&format!("/accounts/{}/transfers", account_id), Some(data))
-            .await
+        let path = format!("/accounts/{}/transfers", account_id);
+        match idempotency_key {
+            Some(key) => {
+                self.client
+                    .post_with_headers(&path, Some(data), &[("Idempotency-Key", key)])
+                    .await
+            }
+            None => self.client.post(&path, Some(data)).await,
+        }
     }
 
     /// Simulate an incoming wire (`POST /v1/testing/incoming_wires`), to fund an account in
@@ -720,7 +735,7 @@ impl BrokerClient {
     pub async fn update_portfolio_by_id(
         &self,
         portfolio_id: &Uuid,
-        data: &serde_json::Value,
+        data: &UpdatePortfolioRequest,
     ) -> Result<Portfolio, AlpacaError> {
         self.client
             .patch(

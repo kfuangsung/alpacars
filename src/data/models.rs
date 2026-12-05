@@ -1,4 +1,4 @@
-use crate::data::enums::MarketType;
+use crate::data::enums::{MarketType, StockTradeUpdate, TakerSide};
 use jiff::{civil::Date, Timestamp};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -132,9 +132,12 @@ pub struct Trade {
     /// Tape
     #[serde(rename = "z")]
     pub tape: Option<String>,
-    /// Update (for corrections/cancels)
+    /// Stocks: set when the trade was later canceled or corrected; `None` for a valid trade.
     #[serde(rename = "u")]
-    pub update: Option<String>,
+    pub update: Option<StockTradeUpdate>,
+    /// Crypto: whether the taker bought or sold.
+    #[serde(rename = "tks")]
+    pub taker_side: Option<TakerSide>,
 }
 
 /// Map of symbol → list of trades

@@ -82,6 +82,9 @@ pub enum TimeInForce {
     Cls,
     Ioc,
     Fok,
+    /// Good till date: open until the order's `expires_at`. Event contracts only; it cannot be
+    /// set or changed on a replacement.
+    Gtd,
     /// A value this version of the crate does not recognize yet. Alpaca adds values over
     /// time; this keeps such responses parseable. Not meaningful to send in a request.
     #[serde(other)]
@@ -102,6 +105,8 @@ pub enum AssetClass {
     GlobalEquity,
     UsEquityChain,
     Ipo,
+    /// Prediction-market event contracts. Paper trading only, for now.
+    EventContract,
     /// A value this version of the crate does not recognize yet. Alpaca adds values over
     /// time; this keeps such responses parseable. Not meaningful to send in a request.
     #[serde(other)]
@@ -165,7 +170,10 @@ pub enum AssetExchange {
     /// it requires `asset_class: UsIndex`.
     #[serde(rename = "INDEX")]
     Index,
-    /// Returned on positions whose exchange is unset.
+    /// Kalshi, where event contracts trade. The wire value is lowercase.
+    #[serde(rename = "kalshi")]
+    Kalshi,
+    /// Returned on positions whose exchange is unset, and on option contracts in watchlists.
     #[serde(rename = "")]
     Empty,
     /// A value this version of the crate does not recognize yet. Alpaca adds values over
@@ -759,6 +767,21 @@ pub enum TokenizationTransferStatus {
     Completed,
     /// The share transfer failed.
     Rejected,
+    /// A value this version of the crate does not recognize yet. Alpaca adds values over
+    /// time; this keeps such responses parseable. Not meaningful to send in a request.
+    #[serde(other)]
+    Unknown,
+}
+
+/// Which side of an event contract an order or position is for. Combine it with the order's
+/// `side`: `buy` + `yes` buys Yes, `sell` + `yes` sells Yes contracts you hold, and likewise
+/// for `no`. Yes and No holdings are both `long` positions; this is what tells them apart.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+#[non_exhaustive]
+pub enum EventOutcome {
+    Yes,
+    No,
     /// A value this version of the crate does not recognize yet. Alpaca adds values over
     /// time; this keeps such responses parseable. Not meaningful to send in a request.
     #[serde(other)]

@@ -95,6 +95,15 @@ pub struct OrderRequest {
     /// in `commission` instead. Not supported on `mleg` orders.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub commission_bps: Option<String>,
+    /// Required on event contract orders, and rejected for every other asset class. Event
+    /// contract orders are `limit` orders of class `simple`, with a whole-number `qty`, a
+    /// `limit_price` from 0.01 to 0.99 and no extended hours.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub event_outcome: Option<EventOutcome>,
+    /// Required when `time_in_force` is `Gtd`, and must be in the future; rejected for every
+    /// other time in force.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub expires_at: Option<Timestamp>,
 }
 
 impl OrderRequest {
@@ -121,6 +130,8 @@ impl OrderRequest {
             commission: None,
             commission_type: None,
             commission_bps: None,
+            event_outcome: None,
+            expires_at: None,
         }
     }
 
@@ -151,6 +162,8 @@ impl OrderRequest {
             commission: None,
             commission_type: None,
             commission_bps: None,
+            event_outcome: None,
+            expires_at: None,
         }
     }
 
@@ -183,6 +196,8 @@ impl OrderRequest {
             commission: None,
             commission_type: None,
             commission_bps: None,
+            event_outcome: None,
+            expires_at: None,
         }
     }
 
@@ -214,6 +229,8 @@ impl OrderRequest {
             commission: None,
             commission_type: None,
             commission_bps: None,
+            event_outcome: None,
+            expires_at: None,
         }
     }
 
@@ -246,6 +263,8 @@ impl OrderRequest {
             commission: None,
             commission_type: None,
             commission_bps: None,
+            event_outcome: None,
+            expires_at: None,
         }
     }
 
@@ -278,6 +297,8 @@ impl OrderRequest {
             commission: None,
             commission_type: None,
             commission_bps: None,
+            event_outcome: None,
+            expires_at: None,
         }
     }
 
@@ -306,6 +327,8 @@ impl OrderRequest {
             commission: None,
             commission_type: None,
             commission_bps: None,
+            event_outcome: None,
+            expires_at: None,
         }
     }
 }

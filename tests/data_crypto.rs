@@ -275,6 +275,9 @@ async fn test_get_crypto_trades_paginates() {
     let trades = client.get_crypto_trades(&req).await.unwrap();
     assert!(trades["BTC/USD"].iter().all(|t| t.symbol == "BTC/USD"));
     assert_eq!(trades["BTC/USD"].len(), 2);
+    assert!(trades["BTC/USD"]
+        .iter()
+        .all(|t| t.taker_side == Some(alpacars::data::enums::TakerSide::Sell)));
 }
 
 #[tokio::test]
