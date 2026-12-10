@@ -47,7 +47,7 @@ The design mirrors `alpaca-py` closely so that anyone familiar with the Python S
 | 🏦 | **Broker API** | Account management, agreements, documents, ACH/bank transfers, journals, portfolio rebalancing, subscriptions, tokenization, ACATS transfers (Beta) |
 | 🪙 | **Tokenization** | Mint tokenized assets and look up requests by Alpaca, client, or issuer ID — on both Trading and Broker |
 | 🕰️ | **Historical market data** | Stocks, crypto, options, news, screener (most actives, movers) — all endpoints auto-paginate |
-| 📡 | **Live streaming** | Stocks, crypto, options, and news WebSocket streams with per-event-type handler callbacks; JSON and msgpack frames |
+| 📡 | **Live streaming** | Stocks, crypto, options, and news WebSocket streams, as per-event-type handlers or a `Stream`; opt-in reconnects; JSON and msgpack frames |
 | 🔐 | **Three auth modes** | API key headers, OAuth Bearer token, HTTP Basic (Broker) |
 | 🔄 | **Retry with exponential backoff** | Automatic retry on HTTP 429 / 504 — wait doubles each attempt (3 s → 6 s → 12 s), capped at 60 s |
 | 🔍 | **Structured observability** | `tracing`-instrumented throughout — attach any `tracing-subscriber` to get request logs, retry events, and stream warnings |
@@ -210,6 +210,36 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 ```
+
+Errors Alpaca reports at startup (bad keys, `406 connection limit exceeded`, `409 insufficient subscription`) end `run()` with `AlpacaError::Stream`; later ones go to `on_error`. `stop()` ends a running stream. For async processing, take the events as a `Stream` instead, and opt in to reconnects:
+
+```rust,no_run
+use alpacars::data::enums::DataFeed;
+use alpacars::data::live::{ConnectionEvent, DataStreamEvent, ReconnectPolicy, StockDataStream};
+use futures_util::StreamExt;
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut stream = StockDataStream::new("API_KEY", "SECRET_KEY", DataFeed::Iex);
+    stream.subscribe_trades(["AAPL"], |_| {}); // the handler is unused with into_stream
+    let mut events = stream
+        .with_reconnect(ReconnectPolicy::default()) // 1s, 2s, 4s, … up to 60s
+        .into_stream();
+
+    while let Some(event) = events.next().await {
+        match event? {
+            DataStreamEvent::Trade(trade) => println!("{} @ {}", trade.symbol, trade.price),
+            DataStreamEvent::Connection(ConnectionEvent::Reconnected { .. }) => {
+                // backfill the gap from the historical API
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}
+```
+
+`OptionDataStream` uses the free `indicative` feed unless given `.with_feed(OptionsFeed::Opra)`, and speaks msgpack, the only encoding Alpaca's option stream accepts.
 
 Real-time trade updates (fills, order status changes):
 

@@ -134,3 +134,71 @@ async fn test_trading_stream_round_trip() {
     assert_eq!(updates[0].event, TradeEvent::Fill);
     assert!(updates[0].price.is_some());
 }
+
+/// `{"stream":"authorization","data":{"status":"unauthorized",…}}` (the "Websocket Streaming"
+/// doc) ends `run()` with `InvalidCredentials` instead of a silent stream.
+#[tokio::test]
+async fn test_trading_stream_unauthorized_is_an_error() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let server = tokio::spawn(async move {
+        let (tcp, _) = listener.accept().await.unwrap();
+        let mut ws = tokio_tungstenite::accept_async(tcp).await.unwrap();
+        next_json(&mut ws).await; // auth
+        next_json(&mut ws).await; // listen
+        let refused = json!({"stream": "authorization", "data": {"status": "unauthorized", "action": "authenticate"}});
+        ws.send(Message::Text(refused.to_string().into()))
+            .await
+            .unwrap();
+        let _ = ws.next().await; // keep the socket open until the client leaves
+    });
+
+    let stream = TradingStream::new_with_url("test-key", "test-secret", &format!("ws://{addr}"));
+    let result = tokio::time::timeout(std::time::Duration::from_secs(5), stream.run())
+        .await
+        .expect("run() kept going after a refused authentication");
+    assert!(
+        matches!(result, Err(alpacars::AlpacaError::InvalidCredentials(_))),
+        "{result:?}"
+    );
+    server.abort();
+}
+
+/// `stop()` from another task ends `run()` with `Ok(())` and closes the socket.
+#[tokio::test]
+async fn test_trading_stream_stop() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let (ready_tx, ready_rx) = tokio::sync::oneshot::channel();
+    let server = tokio::spawn(async move {
+        let (tcp, _) = listener.accept().await.unwrap();
+        let mut ws = tokio_tungstenite::accept_async(tcp).await.unwrap();
+        next_json(&mut ws).await; // auth
+        next_json(&mut ws).await; // listen
+        ready_tx.send(()).unwrap();
+        match ws.next().await {
+            Some(Ok(Message::Close(_))) | None => {}
+            other => panic!("expected the client to close, got {other:?}"),
+        }
+    });
+
+    let stream = Arc::new(TradingStream::new_with_url(
+        "test-key",
+        "test-secret",
+        &format!("ws://{addr}"),
+    ));
+    let running = tokio::spawn({
+        let stream = stream.clone();
+        async move { stream.run().await }
+    });
+    ready_rx.await.unwrap();
+    stream.stop();
+    tokio::time::timeout(std::time::Duration::from_secs(10), running)
+        .await
+        .expect("stop() did not end run()")
+        .unwrap()
+        .unwrap();
+    server.await.unwrap();
+    // A stopped stream stays stopped.
+    stream.run().await.unwrap();
+}

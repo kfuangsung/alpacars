@@ -4,6 +4,7 @@ use crate::trading::models::TradeUpdate;
 use futures_util::{SinkExt, StreamExt};
 use serde::Serialize;
 use std::sync::Arc;
+use tokio::sync::watch;
 use tokio_tungstenite::{connect_async, tungstenite::Message};
 use tracing::{debug, info, warn};
 
@@ -37,6 +38,7 @@ pub struct TradingStream {
     paper: bool,
     url_override: Option<String>,
     trade_update_handler: Option<TradeUpdateHandler>,
+    stop: watch::Sender<bool>,
 }
 
 impl TradingStream {
@@ -47,6 +49,7 @@ impl TradingStream {
             paper,
             url_override: None,
             trade_update_handler: None,
+            stop: watch::channel(false).0,
         }
     }
 
@@ -54,11 +57,8 @@ impl TradingStream {
     #[doc(hidden)]
     pub fn new_with_url(api_key: &str, secret_key: &str, url: &str) -> Self {
         Self {
-            api_key: api_key.to_string(),
-            secret_key: secret_key.to_string(),
-            paper: true,
             url_override: Some(url.to_string()),
-            trade_update_handler: None,
+            ..Self::new(api_key, secret_key, true)
         }
     }
 
@@ -78,8 +78,14 @@ impl TradingStream {
         }
     }
 
-    /// Connect and run the event loop until an error occurs or the stream ends.
+    /// Connect and run the event loop until the stream ends, [`stop`](Self::stop) is called,
+    /// or an error occurs. A refused authentication returns
+    /// [`AlpacaError::InvalidCredentials`].
     pub async fn run(&self) -> Result<(), AlpacaError> {
+        let mut stop = self.stop.subscribe();
+        if *stop.borrow() {
+            return Ok(());
+        }
         let url = self.stream_url();
         debug!(url, paper = self.paper, "connecting to trading stream");
         let (ws, _) = connect_async(url)
@@ -113,11 +119,21 @@ impl TradingStream {
 
         let handler = self.trade_update_handler.clone();
 
-        while let Some(msg) = read.next().await {
+        loop {
+            let msg = tokio::select! {
+                msg = read.next() => msg,
+                // `wait_for`'s guard is not `Send`; drop it inside so `run` can be spawned.
+                _ = async { drop(stop.wait_for(|stopped| *stopped).await) } => {
+                    debug!("trading stream stopped");
+                    crate::data::live::websocket::close_gracefully(&mut write, &mut read).await;
+                    return Ok(());
+                }
+            };
+            let Some(msg) = msg else { break };
             let msg = msg.map_err(|e| AlpacaError::WebSocket(e.to_string()))?;
             match msg {
                 Message::Text(text) => match serde_json::from_str(&text) {
-                    Ok(event) => Self::handle_event(&event, handler.as_ref()),
+                    Ok(event) => Self::handle_event(&event, handler.as_ref())?,
                     Err(e) => warn!(error = %e, "failed to parse trading stream message"),
                 },
                 // The paper stream sends `trade_updates` in binary frames (Alpaca's
@@ -125,7 +141,7 @@ impl TradingStream {
                 Message::Binary(bytes) => match serde_json::from_slice(&bytes)
                     .or_else(|_| rmp_serde::from_slice::<serde_json::Value>(&bytes))
                 {
-                    Ok(event) => Self::handle_event(&event, handler.as_ref()),
+                    Ok(event) => Self::handle_event(&event, handler.as_ref())?,
                     Err(e) => warn!(error = %e, "failed to parse binary trading stream message"),
                 },
                 Message::Close(frame) => {
@@ -144,7 +160,10 @@ impl TradingStream {
         Ok(())
     }
 
-    fn handle_event(event: &serde_json::Value, handler: Option<&TradeUpdateHandler>) {
+    fn handle_event(
+        event: &serde_json::Value,
+        handler: Option<&TradeUpdateHandler>,
+    ) -> Result<(), AlpacaError> {
         let stream = event["stream"].as_str().unwrap_or("");
         if stream == "trade_updates" {
             let event_type = event["data"]["event"].as_str().unwrap_or("unknown");
@@ -162,15 +181,25 @@ impl TradingStream {
             if status == "authorized" {
                 info!("trading stream authenticated successfully");
             } else {
-                warn!(%status, "trading stream authentication failed — no trade updates will be received");
+                // `{"stream":"authorization","data":{"status":"unauthorized",…}}`, per the
+                // "Websocket Streaming" doc: nothing will ever arrive, so end the stream.
+                let action = event["data"]["action"].as_str().unwrap_or("authenticate");
+                return Err(AlpacaError::InvalidCredentials(format!(
+                    "trading stream {action}: {status}"
+                )));
             }
         } else if stream == "listening" {
             info!("trading stream subscription confirmed");
         } else if !stream.is_empty() {
             debug!(stream, "received message for unhandled stream");
         }
+        Ok(())
     }
 
-    /// Stop the stream by dropping this client (the run loop will exit on the next message).
-    pub fn stop(&self) {}
+    /// Ends a [`run`](Self::run) in progress, which closes the socket and returns `Ok(())`.
+    /// A stopped stream stays stopped: a later `run` returns at once. To stop from another
+    /// task, share the stream in an `Arc`.
+    pub fn stop(&self) {
+        self.stop.send_replace(true);
+    }
 }

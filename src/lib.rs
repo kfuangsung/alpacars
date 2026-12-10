@@ -103,7 +103,9 @@
 //! # Streaming
 //!
 //! Register a handler per event type, then `run` the stream; it returns when the connection
-//! ends or fails.
+//! ends, fails, or is stopped with `stop()`. The data streams can also be consumed as a
+//! [`futures_util::Stream`] with `into_stream()`, and reconnect on their own with
+//! `with_reconnect` (see [`data::live`]).
 //!
 //! ```no_run
 //! use alpacars::data::enums::DataFeed;

@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+**No market data stream could receive data in 0.10.0 or earlier**: Alpaca's servers refused every connection. This release fixes the wire format, makes stream failures visible, and adds reconnects and a `Stream` interface. The handler methods (`subscribe_trades`, …) and `run()` are unchanged. Migrating:
+- `match` on `AlpacaError` needs a `_` arm; it is `#[non_exhaustive]` and gains `Stream { code, msg }`.
+- `RawStreamEvent` is gone. `DataStreamConnection::run(callback)` is replaced by `into_stream()`, which yields typed `DataStreamEvent`s.
+- `OptionDataStream::new` connects to the free `indicative` feed; use `.with_feed(OptionsFeed::Opra)` for OPRA.
+- `TradingStream::run` returns `Err(InvalidCredentials)` when Alpaca refuses the keys, and the data streams return `Err(Stream { .. })` for an error before the subscription; both used to log and wait.
+
+### Fixed
+- **Every market data stream was refused.** The `auth` and `subscribe` messages were sent wrapped in a JSON array; Alpaca answers `400 invalid syntax` and drops the socket. They are now single objects. The tests had asserted the array form, so the suite passed; they now assert the docs' examples.
+- **`updatedBars` and `dailyBars` subscriptions were sent as `updated_bars` / `daily_bars`**, which Alpaca rejects.
+- **`OptionDataStream` connected to a URL that does not exist** (`/v2/options/opra`, 404). It now uses `/v1beta1/indicative` or `/v1beta1/opra`.
+- **`OptionDataStream` sent JSON; the option stream only accepts msgpack.** It now asks for msgpack (`Content-Type: application/msgpack`) and sends msgpack frames. Stream timestamps sent as the msgpack Timestamp extension now parse; every option trade and quote would otherwise have been dropped.
+- **Errors from the server were logged and swallowed**, so a refused auth or subscription looked like a quiet market. An error before the subscription is confirmed ends `run()` with `AlpacaError::Stream { code, msg }`; one after goes to the new `on_error` handler (or the log), and the stream continues.
+- **`TradingStream::stop` did nothing.** It now ends a `run()` in progress, which closes the socket and returns `Ok(())`. The data streams have it too.
+- `TradingStream` ignored a refused authentication (`"status": "unauthorized"`) and waited forever; `run()` now returns `AlpacaError::InvalidCredentials`.
+- A slow handler no longer stalls the socket: the connection reads on its own task, so ping/pong keeps flowing while handlers run.
+
+### Added
+- `into_stream()` on `StockDataStream`, `CryptoDataStream`, `OptionDataStream` and `NewsDataStream`: the events as a `futures_util::Stream` of `Result<DataStreamEvent, AlpacaError>`. Dropping it closes the connection.
+- `with_reconnect(ReconnectPolicy)`: after a lost socket, reconnect with exponential backoff, re-authenticate and resubscribe. `on_connection` (or `DataStreamEvent::Connection`) reports `Disconnected` and `Reconnected`, so gaps can be backfilled from the historical API.
+- `on_error` and `stop` on every data stream, and `OptionDataStream::with_feed`.
+- `DataStreamConnection::with_encoding(Encoding)`, for a feed the asset-class streams do not cover.
+
+### Security
+- Upgrade `serde_json` to 1.0.157 for RUSTSEC-2026-0649, RUSTSEC-2026-0650 (stack overflow parsing untrusted input, which stream frames are) and RUSTSEC-2026-0659; `serde` to 1.0.230 (1.0.229 was yanked).
+
+### Changed
+- Each stream message is decoded once, straight into its typed model, instead of through a generic map and a JSON value. A message that fails to decode is logged and skipped without losing the rest of its frame.
+
 ## [0.10.0] - 2026-12-05
 
 Breaking release, synced with Alpaca's changelog through 2026-12-04. It fixes rebalancing portfolios, whose conditions were never read, and adds event contract orders. Migrating:
