@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-10
+
 **No market data stream could receive data in 0.10.0 or earlier**: Alpaca's servers refused every connection. This release fixes the wire format, makes stream failures visible, and adds reconnects and a `Stream` interface. The handler methods (`subscribe_trades`, …) and `run()` are unchanged. Migrating:
 - `match` on `AlpacaError` needs a `_` arm; it is `#[non_exhaustive]` and gains `Stream { code, msg }`.
 - `RawStreamEvent` is gone. `DataStreamConnection::run(callback)` is replaced by `into_stream()`, which yields typed `DataStreamEvent`s.
@@ -440,7 +442,8 @@ Catch-up with the Alpaca changelog for 2026-07-16 through 2026-07-29.
 ### Fixed
 - Silent failures in the WebSocket connection, `TradingStream`, and live stream handlers now surface via tracing instead of failing silently.
 
-[Unreleased]: https://github.com/kfuangsung/alpacars/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/kfuangsung/alpacars/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/kfuangsung/alpacars/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/kfuangsung/alpacars/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/kfuangsung/alpacars/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/kfuangsung/alpacars/compare/v0.7.2...v0.8.0
