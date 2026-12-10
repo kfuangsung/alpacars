@@ -125,7 +125,7 @@ impl TradingStream {
                 // `wait_for`'s guard is not `Send`; drop it inside so `run` can be spawned.
                 _ = async { drop(stop.wait_for(|stopped| *stopped).await) } => {
                     debug!("trading stream stopped");
-                    let _ = write.send(Message::Close(None)).await;
+                    crate::data::live::websocket::close_gracefully(&mut write, &mut read).await;
                     return Ok(());
                 }
             };

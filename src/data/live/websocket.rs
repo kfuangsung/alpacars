@@ -472,11 +472,11 @@ impl DataStreamConnection {
             let msg = tokio::select! {
                 msg = read.next() => msg,
                 _ = stop_requested(&mut self.stop) => {
-                    let _ = write.send(Message::Close(None)).await;
+                    close_gracefully(&mut write, &mut read).await;
                     return SessionEnd::Done;
                 }
                 _ = tx.closed() => {
-                    let _ = write.send(Message::Close(None)).await;
+                    close_gracefully(&mut write, &mut read).await;
                     return SessionEnd::Done;
                 }
             };
@@ -546,7 +546,7 @@ impl DataStreamConnection {
                                 )
                                 .await
                                 {
-                                    let _ = write.send(Message::Close(None)).await;
+                                    close_gracefully(&mut write, &mut read).await;
                                     return SessionEnd::Done;
                                 }
                             }
@@ -558,12 +558,12 @@ impl DataStreamConnection {
                         let e = AlpacaError::Stream { code, msg };
                         if subscribed {
                             if !forward(tx, Item::Error(e), &mut self.stop).await {
-                                let _ = write.send(Message::Close(None)).await;
+                                close_gracefully(&mut write, &mut read).await;
                                 return SessionEnd::Done;
                             }
                             continue;
                         }
-                        let _ = write.send(Message::Close(None)).await;
+                        close_gracefully(&mut write, &mut read).await;
                         return if reconnect.is_some() && !PERMANENT_ERRORS.contains(&code) {
                             SessionEnd::Lost {
                                 error: Some(e),
@@ -593,7 +593,7 @@ impl DataStreamConnection {
                     Lenient::Msg(WireMessage::News(v)) => DataStreamEvent::News(v),
                 };
                 if !forward(tx, Item::Event(event), &mut self.stop).await {
-                    let _ = write.send(Message::Close(None)).await;
+                    close_gracefully(&mut write, &mut read).await;
                     return SessionEnd::Done;
                 }
             }
@@ -636,6 +636,28 @@ where
         .send(msg)
         .await
         .map_err(|e| AlpacaError::WebSocket(e.to_string()))
+}
+
+/// How long to wait for the server's reply to our Close frame.
+const CLOSE_TIMEOUT: Duration = Duration::from_secs(1);
+
+/// Closes a socket with the closing handshake: sends Close, then reads until the server's
+/// Close (or the end) for at most [`CLOSE_TIMEOUT`]. Dropping the socket right after sending
+/// Close makes Windows reset the connection, which discards the Close frame unread.
+pub(crate) async fn close_gracefully<W, R, E>(write: &mut W, read: &mut R)
+where
+    W: SinkExt<Message> + Unpin,
+    R: Stream<Item = Result<Message, E>> + Unpin,
+{
+    let _ = write.send(Message::Close(None)).await;
+    let _ = tokio::time::timeout(CLOSE_TIMEOUT, async {
+        while let Some(Ok(msg)) = read.next().await {
+            if msg.is_close() {
+                break;
+            }
+        }
+    })
+    .await;
 }
 
 /// Sends an item, giving up if the stream is stopped or the consumer is gone.
