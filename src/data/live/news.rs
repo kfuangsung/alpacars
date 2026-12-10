@@ -1,17 +1,16 @@
 use crate::common::client::base_url;
-use crate::data::live::websocket::{DataStreamConnection, RawStreamEvent, SubscribeMsg};
+use crate::data::live::websocket::{
+    shared_stream_methods, DataStreamConnection, DataStreamEvent, Encoding, StreamCore,
+    SubscribeMsg,
+};
 use crate::data::models::News;
-use crate::error::AlpacaError;
 use std::sync::Arc;
-use tracing::warn;
 
 pub type NewsHandler = Arc<dyn Fn(News) + Send + Sync + 'static>;
 
 /// Real-time WebSocket stream for news events.
 pub struct NewsDataStream {
-    api_key: String,
-    secret_key: String,
-    url_override: Option<String>,
+    core: StreamCore,
     symbols: Vec<String>,
     news_handler: Option<NewsHandler>,
 }
@@ -19,9 +18,7 @@ pub struct NewsDataStream {
 impl NewsDataStream {
     pub fn new(api_key: &str, secret_key: &str) -> Self {
         Self {
-            api_key: api_key.to_string(),
-            secret_key: secret_key.to_string(),
-            url_override: None,
+            core: StreamCore::new(api_key, secret_key),
             symbols: Vec::new(),
             news_handler: None,
         }
@@ -30,10 +27,9 @@ impl NewsDataStream {
     /// Create a stream pointed at a custom WebSocket URL (for testing / mocking).
     #[doc(hidden)]
     pub fn new_with_url(api_key: &str, secret_key: &str, url: &str) -> Self {
-        Self {
-            url_override: Some(url.to_string()),
-            ..Self::new(api_key, secret_key)
-        }
+        let mut stream = Self::new(api_key, secret_key);
+        stream.core.url_override = Some(url.to_string());
+        stream
     }
 
     /// Subscribe to news for the given symbols. Use `["*"]` for all symbols.
@@ -48,7 +44,7 @@ impl NewsDataStream {
         self.news_handler = Some(Arc::new(handler));
     }
 
-    pub async fn run(&self) -> Result<(), AlpacaError> {
+    fn connection(&self) -> DataStreamConnection {
         let sub = SubscribeMsg::subscribe(
             vec![],
             vec![],
@@ -59,30 +55,15 @@ impl NewsDataStream {
             vec![],
             self.symbols.clone(),
         );
-
-        let url = self
-            .url_override
-            .clone()
-            .unwrap_or_else(|| format!("{}/v1beta1/news", base_url::MARKET_DATA_STREAM));
-        let conn =
-            DataStreamConnection::new(url, self.api_key.clone(), self.secret_key.clone(), sub);
-
-        let handler = self.news_handler.clone();
-
-        conn.run(move |event: RawStreamEvent| {
-            if event.msg_type.as_deref() != Some("n") {
-                return;
-            }
-            let raw = event.into_payload();
-            match serde_json::from_value::<News>(raw) {
-                Ok(v) => {
-                    if let Some(h) = &handler {
-                        h(v);
-                    }
-                }
-                Err(e) => warn!(error = %e, "failed to deserialize News event"),
-            }
-        })
-        .await
+        let url = format!("{}/v1beta1/news", base_url::MARKET_DATA_STREAM);
+        self.core.connection(url, sub, Encoding::Json)
     }
+
+    fn dispatch(&self, event: DataStreamEvent) {
+        if let (DataStreamEvent::News(v), Some(h)) = (event, &self.news_handler) {
+            h(v);
+        }
+    }
+
+    shared_stream_methods!();
 }

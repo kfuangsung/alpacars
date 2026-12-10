@@ -1,6 +1,9 @@
 use thiserror::Error;
 
+/// Every error this crate returns. `#[non_exhaustive]`: match it with a `_` arm, so a new
+/// failure mode can be added without breaking callers.
 #[derive(Debug, Error)]
+#[non_exhaustive]
 pub enum AlpacaError {
     #[error("HTTP error: {0}")]
     Http(#[from] reqwest::Error),
@@ -23,4 +26,10 @@ pub enum AlpacaError {
 
     #[error("Msgpack error: {0}")]
     Msgpack(String),
+
+    /// An error message from a market data stream: `[{"T":"error","code":…,"msg":…}]`, with
+    /// the code and message from Alpaca's error table (for example `402 auth failed`,
+    /// `406 connection limit exceeded`, `409 insufficient subscription`).
+    #[error("stream error {code}: {msg}")]
+    Stream { code: u16, msg: String },
 }

@@ -1,17 +1,16 @@
 use crate::common::client::base_url;
-use crate::data::live::websocket::{DataStreamConnection, RawStreamEvent, SubscribeMsg};
+use crate::data::live::websocket::{
+    shared_stream_methods, DataStreamConnection, DataStreamEvent, Encoding, StreamCore,
+    SubscribeMsg,
+};
 use crate::data::models::{Bar, Orderbook, Quote, Trade};
-use crate::error::AlpacaError;
 use std::sync::Arc;
-use tracing::warn;
 
 pub type Handler<T> = Arc<dyn Fn(T) + Send + Sync + 'static>;
 
 /// Real-time WebSocket stream for cryptocurrency market data.
 pub struct CryptoDataStream {
-    api_key: String,
-    secret_key: String,
-    url_override: Option<String>,
+    core: StreamCore,
     trade_syms: Vec<String>,
     quote_syms: Vec<String>,
     bar_syms: Vec<String>,
@@ -29,9 +28,7 @@ pub struct CryptoDataStream {
 impl CryptoDataStream {
     pub fn new(api_key: &str, secret_key: &str) -> Self {
         Self {
-            api_key: api_key.to_string(),
-            secret_key: secret_key.to_string(),
-            url_override: None,
+            core: StreamCore::new(api_key, secret_key),
             trade_syms: Vec::new(),
             quote_syms: Vec::new(),
             bar_syms: Vec::new(),
@@ -50,10 +47,9 @@ impl CryptoDataStream {
     /// Create a stream pointed at a custom WebSocket URL (for testing / mocking).
     #[doc(hidden)]
     pub fn new_with_url(api_key: &str, secret_key: &str, url: &str) -> Self {
-        Self {
-            url_override: Some(url.to_string()),
-            ..Self::new(api_key, secret_key)
-        }
+        let mut stream = Self::new(api_key, secret_key);
+        stream.core.url_override = Some(url.to_string());
+        stream
     }
 
     pub fn subscribe_trades<F>(
@@ -125,7 +121,7 @@ impl CryptoDataStream {
         self.orderbook_handler = Some(Arc::new(handler));
     }
 
-    pub async fn run(&self) -> Result<(), AlpacaError> {
+    fn connection(&self) -> DataStreamConnection {
         let sub = SubscribeMsg::subscribe(
             self.trade_syms.clone(),
             self.quote_syms.clone(),
@@ -136,76 +132,27 @@ impl CryptoDataStream {
             self.orderbook_syms.clone(),
             vec![],
         );
+        let url = format!("{}/v1beta3/crypto/us", base_url::MARKET_DATA_STREAM);
+        self.core.connection(url, sub, Encoding::Json)
+    }
 
-        let url = self
-            .url_override
-            .clone()
-            .unwrap_or_else(|| format!("{}/v1beta3/crypto/us", base_url::MARKET_DATA_STREAM));
-        let conn =
-            DataStreamConnection::new(url, self.api_key.clone(), self.secret_key.clone(), sub);
+    fn dispatch(&self, event: DataStreamEvent) {
+        match event {
+            DataStreamEvent::Trade(v) => call(&self.trade_handler, v),
+            DataStreamEvent::Quote(v) => call(&self.quote_handler, v),
+            DataStreamEvent::Bar(v) => call(&self.bar_handler, v),
+            DataStreamEvent::UpdatedBar(v) => call(&self.updated_bar_handler, v),
+            DataStreamEvent::DailyBar(v) => call(&self.daily_bar_handler, v),
+            DataStreamEvent::Orderbook(v) => call(&self.orderbook_handler, v),
+            _ => {}
+        }
+    }
 
-        let trade_h = self.trade_handler.clone();
-        let quote_h = self.quote_handler.clone();
-        let bar_h = self.bar_handler.clone();
-        let updated_bar_h = self.updated_bar_handler.clone();
-        let daily_bar_h = self.daily_bar_handler.clone();
-        let ob_h = self.orderbook_handler.clone();
+    shared_stream_methods!();
+}
 
-        conn.run(move |event: RawStreamEvent| {
-            let msg_type = event.msg_type.clone().unwrap_or_default();
-            let raw = event.into_payload();
-            match msg_type.as_str() {
-                "t" => match serde_json::from_value::<Trade>(raw) {
-                    Ok(v) => {
-                        if let Some(h) = &trade_h {
-                            h(v);
-                        }
-                    }
-                    Err(e) => warn!(error = %e, "failed to deserialize crypto Trade"),
-                },
-                "q" => match serde_json::from_value::<Quote>(raw) {
-                    Ok(v) => {
-                        if let Some(h) = &quote_h {
-                            h(v);
-                        }
-                    }
-                    Err(e) => warn!(error = %e, "failed to deserialize crypto Quote"),
-                },
-                "b" => match serde_json::from_value::<Bar>(raw) {
-                    Ok(v) => {
-                        if let Some(h) = &bar_h {
-                            h(v);
-                        }
-                    }
-                    Err(e) => warn!(error = %e, "failed to deserialize crypto Bar"),
-                },
-                "u" => match serde_json::from_value::<Bar>(raw) {
-                    Ok(v) => {
-                        if let Some(h) = &updated_bar_h {
-                            h(v);
-                        }
-                    }
-                    Err(e) => warn!(error = %e, "failed to deserialize crypto updated Bar"),
-                },
-                "d" => match serde_json::from_value::<Bar>(raw) {
-                    Ok(v) => {
-                        if let Some(h) = &daily_bar_h {
-                            h(v);
-                        }
-                    }
-                    Err(e) => warn!(error = %e, "failed to deserialize crypto daily Bar"),
-                },
-                "o" => match serde_json::from_value::<Orderbook>(raw) {
-                    Ok(v) => {
-                        if let Some(h) = &ob_h {
-                            h(v);
-                        }
-                    }
-                    Err(e) => warn!(error = %e, "failed to deserialize Orderbook"),
-                },
-                _ => {}
-            }
-        })
-        .await
+fn call<T>(handler: &Option<Handler<T>>, value: T) {
+    if let Some(h) = handler {
+        h(value);
     }
 }

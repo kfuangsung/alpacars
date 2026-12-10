@@ -1,18 +1,17 @@
 use crate::common::client::base_url;
 use crate::data::enums::DataFeed;
-use crate::data::live::websocket::{DataStreamConnection, RawStreamEvent, SubscribeMsg};
+use crate::data::live::websocket::{
+    shared_stream_methods, DataStreamConnection, DataStreamEvent, Encoding, StreamCore,
+    SubscribeMsg,
+};
 use crate::data::models::{Bar, Quote, Trade, TradeCancel, TradeCorrection, TradingStatus};
-use crate::error::AlpacaError;
 use std::sync::Arc;
-use tracing::warn;
 
 pub type Handler<T> = Arc<dyn Fn(T) + Send + Sync + 'static>;
 
 /// Real-time WebSocket stream for US equity market data.
 pub struct StockDataStream {
-    api_key: String,
-    secret_key: String,
-    url_override: Option<String>,
+    core: StreamCore,
     feed: DataFeed,
     // Subscriptions
     trade_syms: Vec<String>,
@@ -35,9 +34,7 @@ pub struct StockDataStream {
 impl StockDataStream {
     pub fn new(api_key: &str, secret_key: &str, feed: DataFeed) -> Self {
         Self {
-            api_key: api_key.to_string(),
-            secret_key: secret_key.to_string(),
-            url_override: None,
+            core: StreamCore::new(api_key, secret_key),
             feed,
             trade_syms: Vec::new(),
             quote_syms: Vec::new(),
@@ -59,10 +56,9 @@ impl StockDataStream {
     /// Create a stream pointed at a custom WebSocket URL (for testing / mocking).
     #[doc(hidden)]
     pub fn new_with_url(api_key: &str, secret_key: &str, url: &str) -> Self {
-        Self {
-            url_override: Some(url.to_string()),
-            ..Self::new(api_key, secret_key, DataFeed::Iex)
-        }
+        let mut stream = Self::new(api_key, secret_key, DataFeed::Iex);
+        stream.core.url_override = Some(url.to_string());
+        stream
     }
 
     pub fn subscribe_trades<F>(
@@ -148,9 +144,6 @@ impl StockDataStream {
     }
 
     fn ws_url(&self) -> String {
-        if let Some(url) = &self.url_override {
-            return url.clone();
-        }
         let feed_str = match self.feed {
             DataFeed::Iex => "iex",
             DataFeed::Sip => "sip",
@@ -161,8 +154,7 @@ impl StockDataStream {
         format!("{}/v2/{}", base_url::MARKET_DATA_STREAM, feed_str)
     }
 
-    /// Connect and run the event loop until the stream ends or an error occurs.
-    pub async fn run(&self) -> Result<(), AlpacaError> {
+    fn connection(&self) -> DataStreamConnection {
         let sub = SubscribeMsg::subscribe(
             self.trade_syms.clone(),
             self.quote_syms.clone(),
@@ -173,95 +165,28 @@ impl StockDataStream {
             vec![],
             vec![],
         );
+        self.core.connection(self.ws_url(), sub, Encoding::Json)
+    }
 
-        let conn = DataStreamConnection::new(
-            self.ws_url(),
-            self.api_key.clone(),
-            self.secret_key.clone(),
-            sub,
-        );
+    fn dispatch(&self, event: DataStreamEvent) {
+        match event {
+            DataStreamEvent::Trade(v) => call(&self.trade_handler, v),
+            DataStreamEvent::Quote(v) => call(&self.quote_handler, v),
+            DataStreamEvent::Bar(v) => call(&self.bar_handler, v),
+            DataStreamEvent::UpdatedBar(v) => call(&self.updated_bar_handler, v),
+            DataStreamEvent::DailyBar(v) => call(&self.daily_bar_handler, v),
+            DataStreamEvent::TradingStatus(v) => call(&self.trading_status_handler, v),
+            DataStreamEvent::TradeCancel(v) => call(&self.trade_cancel_handler, v),
+            DataStreamEvent::TradeCorrection(v) => call(&self.trade_correction_handler, v),
+            _ => {}
+        }
+    }
 
-        let trade_h = self.trade_handler.clone();
-        let quote_h = self.quote_handler.clone();
-        let bar_h = self.bar_handler.clone();
-        let updated_bar_h = self.updated_bar_handler.clone();
-        let daily_bar_h = self.daily_bar_handler.clone();
-        let status_h = self.trading_status_handler.clone();
-        let cancel_h = self.trade_cancel_handler.clone();
-        let correction_h = self.trade_correction_handler.clone();
+    shared_stream_methods!();
+}
 
-        conn.run(move |event: RawStreamEvent| {
-            let msg_type = event.msg_type.clone().unwrap_or_default();
-            let raw = event.into_payload();
-
-            match msg_type.as_str() {
-                "t" => match serde_json::from_value::<Trade>(raw) {
-                    Ok(v) => {
-                        if let Some(h) = &trade_h {
-                            h(v);
-                        }
-                    }
-                    Err(e) => warn!(error = %e, "failed to deserialize stock Trade"),
-                },
-                "q" => match serde_json::from_value::<Quote>(raw) {
-                    Ok(v) => {
-                        if let Some(h) = &quote_h {
-                            h(v);
-                        }
-                    }
-                    Err(e) => warn!(error = %e, "failed to deserialize stock Quote"),
-                },
-                "b" => match serde_json::from_value::<Bar>(raw) {
-                    Ok(v) => {
-                        if let Some(h) = &bar_h {
-                            h(v);
-                        }
-                    }
-                    Err(e) => warn!(error = %e, "failed to deserialize stock Bar"),
-                },
-                "u" => match serde_json::from_value::<Bar>(raw) {
-                    Ok(v) => {
-                        if let Some(h) = &updated_bar_h {
-                            h(v);
-                        }
-                    }
-                    Err(e) => warn!(error = %e, "failed to deserialize stock updated Bar"),
-                },
-                "d" => match serde_json::from_value::<Bar>(raw) {
-                    Ok(v) => {
-                        if let Some(h) = &daily_bar_h {
-                            h(v);
-                        }
-                    }
-                    Err(e) => warn!(error = %e, "failed to deserialize stock daily Bar"),
-                },
-                "s" => match serde_json::from_value::<TradingStatus>(raw) {
-                    Ok(v) => {
-                        if let Some(h) = &status_h {
-                            h(v);
-                        }
-                    }
-                    Err(e) => warn!(error = %e, "failed to deserialize TradingStatus"),
-                },
-                "x" => match serde_json::from_value::<TradeCancel>(raw) {
-                    Ok(v) => {
-                        if let Some(h) = &cancel_h {
-                            h(v);
-                        }
-                    }
-                    Err(e) => warn!(error = %e, "failed to deserialize TradeCancel"),
-                },
-                "c" => match serde_json::from_value::<TradeCorrection>(raw) {
-                    Ok(v) => {
-                        if let Some(h) = &correction_h {
-                            h(v);
-                        }
-                    }
-                    Err(e) => warn!(error = %e, "failed to deserialize TradeCorrection"),
-                },
-                _ => {}
-            }
-        })
-        .await
+fn call<T>(handler: &Option<Handler<T>>, value: T) {
+    if let Some(h) = handler {
+        h(value);
     }
 }

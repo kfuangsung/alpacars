@@ -87,7 +87,9 @@ A client without this constructor cannot be tested at all, and every time one wa
 Trading-stream and market-data-stream are separate implementations, not a shared abstraction — don't try to unify them:
 
 - `trading/stream.rs` (`TradingStream`) — auth via `{action: "auth", key, secret}`, listens on a single `trade_updates` stream. Accepts text **and binary** frames: per Alpaca's "Websocket Streaming" doc the *paper* stream sends `trade_updates` as binary frames (JSON payload, or MessagePack), so ignoring binary silently drops every paper update. Tested end to end in `tests/trading_stream.rs` via the `#[doc(hidden)] new_with_url`.
-- `data/live/websocket.rs` (`DataStreamConnection`) — auth via `{action: "auth", key, secret}`, subscribes to multiple typed channels at once (trades/quotes/bars/updated_bars/daily_bars/statuses/orderbooks/news) via `SubscribeMsg`, and accepts both JSON text frames and msgpack binary frames (falling back to JSON if msgpack decoding fails) via `rmp-serde`. Per-asset-class wrappers in `data/live/{stock,crypto,option,news}.rs` build the appropriate `SubscribeMsg` and expose typed `subscribe_*` handler-registration methods over the raw `RawStreamEvent`.
+- `data/live/websocket.rs` (`DataStreamConnection`) — sends `auth` and `subscribe` as single JSON objects (channel keys camelCase: `updatedBars`, `dailyBars`), and accepts JSON text frames and msgpack binary frames. The option stream accepts msgpack only, so `OptionDataStream` uses `Encoding::Msgpack`: a `Content-Type: application/msgpack` handshake header and msgpack frames. In msgpack, `t` arrives as the msgpack Timestamp extension, which `deserialize_timestamp` in `data/models.rs` handles. The connection reads on its own task and sends typed `DataStreamEvent`s over a bounded channel, so handlers never stall ping/pong. Frames decode in one pass through a `#[serde(tag = "T")]` wire enum. An error before the subscription is confirmed is fatal (`AlpacaError::Stream`); after it, it goes to `on_error`. `ReconnectPolicy` handles lost sockets. The per-asset-class wrappers in `data/live/{stock,crypto,option,news}.rs` share `StreamCore` and the `shared_stream_methods!` macro (`run`, `into_stream`, `with_reconnect`, `on_error`, `on_connection`, `stop`) and only add their `subscribe_*` methods, URL and dispatch.
+
+Through 0.10.0 every data stream sent `auth`/`subscribe` wrapped in an array, which Alpaca rejects with `400 invalid syntax`. The option stream had a URL that 404s and sent JSON. No data stream ever worked against the live servers, yet the suite was green, because `tests/data_stream.rs` asserted the crate's own array frames. Stream fixtures, like REST ones, must come from the docs' examples ("Real-time Stock/Crypto/Option Data", "Streaming Market Data"), never from what the crate sends.
 
 ### Historical data auto-pagination
 
@@ -95,7 +97,7 @@ Alpaca's historical endpoints (bars/quotes/trades) return a `next_page_token`; S
 
 ### Error handling
 
-All fallible operations return `error::AlpacaError` (thiserror-based), with variants for `Http` (reqwest transport errors), `Api` (non-2xx responses, carrying `status_code`/`code`/`message` parsed from Alpaca's JSON error body), `Json`, `WebSocket`, `InvalidCredentials`, and `Msgpack`. Don't introduce a second error type for new endpoints — extend `AlpacaError` if a genuinely new failure mode appears.
+All fallible operations return `error::AlpacaError` (thiserror-based), with variants for `Http` (reqwest transport errors), `Api` (non-2xx responses, carrying `status_code`/`code`/`message` parsed from Alpaca's JSON error body), `Json`, `WebSocket`, `InvalidCredentials`, `Msgpack`, and `Stream` (a market data stream's `{"T":"error",code,msg}`). It is `#[non_exhaustive]` since 0.11.0, so adding a variant is not breaking. Don't introduce a second error type for new endpoints — extend `AlpacaError` if a genuinely new failure mode appears.
 
 ### Testing convention
 

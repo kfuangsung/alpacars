@@ -1,17 +1,20 @@
 use crate::common::client::base_url;
-use crate::data::live::websocket::{DataStreamConnection, RawStreamEvent, SubscribeMsg};
+use crate::data::enums::OptionsFeed;
+use crate::data::live::websocket::{
+    shared_stream_methods, DataStreamConnection, DataStreamEvent, Encoding, StreamCore,
+    SubscribeMsg,
+};
 use crate::data::models::{Quote, Trade};
-use crate::error::AlpacaError;
 use std::sync::Arc;
-use tracing::warn;
 
 pub type Handler<T> = Arc<dyn Fn(T) + Send + Sync + 'static>;
 
 /// Real-time WebSocket stream for options market data.
+///
+/// The option stream only speaks msgpack; this stream asks for it and sends msgpack frames.
 pub struct OptionDataStream {
-    api_key: String,
-    secret_key: String,
-    url_override: Option<String>,
+    core: StreamCore,
+    feed: OptionsFeed,
     trade_syms: Vec<String>,
     quote_syms: Vec<String>,
     trade_handler: Option<Handler<Trade>>,
@@ -19,11 +22,11 @@ pub struct OptionDataStream {
 }
 
 impl OptionDataStream {
+    /// A stream on the free `indicative` feed. Use [`with_feed`](Self::with_feed) for OPRA.
     pub fn new(api_key: &str, secret_key: &str) -> Self {
         Self {
-            api_key: api_key.to_string(),
-            secret_key: secret_key.to_string(),
-            url_override: None,
+            core: StreamCore::new(api_key, secret_key),
+            feed: OptionsFeed::Indicative,
             trade_syms: Vec::new(),
             quote_syms: Vec::new(),
             trade_handler: None,
@@ -34,10 +37,15 @@ impl OptionDataStream {
     /// Create a stream pointed at a custom WebSocket URL (for testing / mocking).
     #[doc(hidden)]
     pub fn new_with_url(api_key: &str, secret_key: &str, url: &str) -> Self {
-        Self {
-            url_override: Some(url.to_string()),
-            ..Self::new(api_key, secret_key)
-        }
+        let mut stream = Self::new(api_key, secret_key);
+        stream.core.url_override = Some(url.to_string());
+        stream
+    }
+
+    /// The feed to stream: `Indicative` (the default, free) or `Opra` (needs a subscription).
+    pub fn with_feed(mut self, feed: OptionsFeed) -> Self {
+        self.feed = feed;
+        self
     }
 
     pub fn subscribe_trades<F>(
@@ -62,7 +70,15 @@ impl OptionDataStream {
         self.quote_handler = Some(Arc::new(handler));
     }
 
-    pub async fn run(&self) -> Result<(), AlpacaError> {
+    fn ws_url(&self) -> String {
+        let feed = match self.feed {
+            OptionsFeed::Opra => "opra",
+            _ => "indicative",
+        };
+        format!("{}/v1beta1/{feed}", base_url::MARKET_DATA_STREAM)
+    }
+
+    fn connection(&self) -> DataStreamConnection {
         let sub = SubscribeMsg::subscribe(
             self.trade_syms.clone(),
             self.quote_syms.clone(),
@@ -73,40 +89,44 @@ impl OptionDataStream {
             vec![],
             vec![],
         );
+        self.core.connection(self.ws_url(), sub, Encoding::Msgpack)
+    }
 
-        let url = self
-            .url_override
-            .clone()
-            .unwrap_or_else(|| format!("{}/v2/options/opra", base_url::MARKET_DATA_STREAM));
-        let conn =
-            DataStreamConnection::new(url, self.api_key.clone(), self.secret_key.clone(), sub);
-
-        let trade_h = self.trade_handler.clone();
-        let quote_h = self.quote_handler.clone();
-
-        conn.run(move |event: RawStreamEvent| {
-            let msg_type = event.msg_type.clone().unwrap_or_default();
-            let raw = event.into_payload();
-            match msg_type.as_str() {
-                "t" => match serde_json::from_value::<Trade>(raw) {
-                    Ok(v) => {
-                        if let Some(h) = &trade_h {
-                            h(v);
-                        }
-                    }
-                    Err(e) => warn!(error = %e, "failed to deserialize options Trade"),
-                },
-                "q" => match serde_json::from_value::<Quote>(raw) {
-                    Ok(v) => {
-                        if let Some(h) = &quote_h {
-                            h(v);
-                        }
-                    }
-                    Err(e) => warn!(error = %e, "failed to deserialize options Quote"),
-                },
-                _ => {}
+    fn dispatch(&self, event: DataStreamEvent) {
+        match event {
+            DataStreamEvent::Trade(v) => {
+                if let Some(h) = &self.trade_handler {
+                    h(v);
+                }
             }
-        })
-        .await
+            DataStreamEvent::Quote(v) => {
+                if let Some(h) = &self.quote_handler {
+                    h(v);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    shared_stream_methods!();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Alpaca's "Real-time Option Data" doc: `wss://stream.data.alpaca.markets/v1beta1/{feed}`.
+    #[test]
+    fn test_option_stream_url_per_feed() {
+        let stream = OptionDataStream::new("k", "s");
+        assert_eq!(
+            stream.ws_url(),
+            "wss://stream.data.alpaca.markets/v1beta1/indicative"
+        );
+        let stream = stream.with_feed(OptionsFeed::Opra);
+        assert_eq!(
+            stream.ws_url(),
+            "wss://stream.data.alpaca.markets/v1beta1/opra"
+        );
     }
 }

@@ -3,6 +3,102 @@ use jiff::{civil::Date, Timestamp};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
+/// Deserializes a stream message's `"t"`. JSON sends an RFC 3339 string. Msgpack (the option
+/// stream is msgpack only) sends the msgpack Timestamp extension, type -1, which rmp-serde
+/// hands over as a newtype holding `(type, bytes)`. Strings parse exactly as `Timestamp`'s own
+/// `Deserialize` does, so historical responses are unaffected.
+fn deserialize_timestamp<'de, D>(d: D) -> Result<Timestamp, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    use serde::de::{Error, SeqAccess, Visitor};
+    use std::fmt;
+
+    struct TsVisitor;
+
+    impl<'de> Visitor<'de> for TsVisitor {
+        type Value = Timestamp;
+
+        fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+            f.write_str("an RFC 3339 timestamp or a msgpack Timestamp extension")
+        }
+
+        fn visit_str<E: Error>(self, s: &str) -> Result<Timestamp, E> {
+            Timestamp::deserialize(serde::de::value::StrDeserializer::<E>::new(s))
+        }
+
+        fn visit_newtype_struct<D2>(self, d: D2) -> Result<Timestamp, D2::Error>
+        where
+            D2: serde::Deserializer<'de>,
+        {
+            d.deserialize_any(self)
+        }
+
+        fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Timestamp, A::Error> {
+            let tag: i8 = seq
+                .next_element()?
+                .ok_or_else(|| A::Error::invalid_length(0, &self))?;
+            let bytes: ExtBytes = seq
+                .next_element()?
+                .ok_or_else(|| A::Error::invalid_length(1, &self))?;
+            if tag != -1 {
+                return Err(A::Error::custom(format!(
+                    "msgpack extension type {tag} is not a timestamp"
+                )));
+            }
+            msgpack_timestamp(&bytes.0).map_err(A::Error::custom)
+        }
+    }
+
+    /// The extension's payload, whether the deserializer offers it as bytes or as a sequence.
+    struct ExtBytes(Vec<u8>);
+
+    impl<'de> Deserialize<'de> for ExtBytes {
+        fn deserialize<D2: serde::Deserializer<'de>>(d: D2) -> Result<Self, D2::Error> {
+            struct BytesVisitor;
+            impl<'de> Visitor<'de> for BytesVisitor {
+                type Value = ExtBytes;
+                fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                    f.write_str("msgpack extension bytes")
+                }
+                fn visit_bytes<E: Error>(self, b: &[u8]) -> Result<ExtBytes, E> {
+                    Ok(ExtBytes(b.to_vec()))
+                }
+                fn visit_byte_buf<E: Error>(self, b: Vec<u8>) -> Result<ExtBytes, E> {
+                    Ok(ExtBytes(b))
+                }
+                fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<ExtBytes, A::Error> {
+                    let mut out = Vec::new();
+                    while let Some(b) = seq.next_element::<u8>()? {
+                        out.push(b);
+                    }
+                    Ok(ExtBytes(out))
+                }
+            }
+            d.deserialize_any(BytesVisitor)
+        }
+    }
+
+    d.deserialize_any(TsVisitor)
+}
+
+/// Decodes a msgpack Timestamp extension payload: timestamp 32, 64 or 96.
+fn msgpack_timestamp(b: &[u8]) -> Result<Timestamp, String> {
+    let (secs, nanos): (i64, i32) = match b.len() {
+        4 => (i64::from(u32::from_be_bytes(b.try_into().unwrap())), 0),
+        8 => {
+            let v = u64::from_be_bytes(b.try_into().unwrap());
+            ((v & 0x3_ffff_ffff) as i64, (v >> 34) as i32)
+        }
+        12 => (
+            i64::from_be_bytes(b[4..].try_into().unwrap()),
+            u32::from_be_bytes(b[..4].try_into().unwrap()) as i32,
+        ),
+        n => return Err(format!("msgpack timestamp of {n} bytes")),
+    };
+    Timestamp::new(secs, nanos).map_err(|e| e.to_string())
+}
+
 /// Deserializes the `"c"` conditions field, which stocks send as `["A","B"]`
 /// but options send as a bare string `"A"` or `" "`.
 fn deserialize_conditions<'de, D>(d: D) -> Result<Option<Vec<String>>, D::Error>
@@ -30,7 +126,7 @@ pub struct Bar {
     #[serde(rename = "S", default)]
     pub symbol: String,
     /// Timestamp
-    #[serde(rename = "t")]
+    #[serde(rename = "t", deserialize_with = "deserialize_timestamp")]
     pub timestamp: Timestamp,
     /// Open price
     #[serde(rename = "o")]
@@ -71,7 +167,7 @@ pub struct Quote {
     #[serde(rename = "S", default)]
     pub symbol: String,
     /// Timestamp
-    #[serde(rename = "t")]
+    #[serde(rename = "t", deserialize_with = "deserialize_timestamp")]
     pub timestamp: Timestamp,
     /// Ask exchange
     #[serde(rename = "ax")]
@@ -112,7 +208,7 @@ pub struct Trade {
     #[serde(rename = "S", default)]
     pub symbol: String,
     /// Timestamp
-    #[serde(rename = "t")]
+    #[serde(rename = "t", deserialize_with = "deserialize_timestamp")]
     pub timestamp: Timestamp,
     /// Exchange
     #[serde(rename = "x")]
@@ -161,7 +257,7 @@ pub struct Orderbook {
     /// map key.
     #[serde(rename = "S", default)]
     pub symbol: String,
-    #[serde(rename = "t")]
+    #[serde(rename = "t", deserialize_with = "deserialize_timestamp")]
     pub timestamp: Timestamp,
     #[serde(rename = "a")]
     pub asks: Vec<OrderbookEntry>,
@@ -230,7 +326,7 @@ pub type OptionsSnapshotSet = HashMap<String, OptionsSnapshot>;
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct TradingStatus {
-    #[serde(rename = "t")]
+    #[serde(rename = "t", deserialize_with = "deserialize_timestamp")]
     pub timestamp: Timestamp,
     #[serde(rename = "S")]
     pub symbol: String,
@@ -249,7 +345,7 @@ pub struct TradingStatus {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct TradeCancel {
-    #[serde(rename = "t")]
+    #[serde(rename = "t", deserialize_with = "deserialize_timestamp")]
     pub timestamp: Timestamp,
     #[serde(rename = "x")]
     pub exchange: Option<String>,
@@ -268,7 +364,7 @@ pub struct TradeCancel {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct TradeCorrection {
-    #[serde(rename = "t")]
+    #[serde(rename = "t", deserialize_with = "deserialize_timestamp")]
     pub timestamp: Timestamp,
     #[serde(rename = "x")]
     pub exchange: Option<String>,
