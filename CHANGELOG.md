@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `TradingClient::submit_order_once` requires a caller-supplied client order ID and reports ambiguous outcomes through `SubmissionUnknown`. `fixed_order_value` validates decimal increments without floating-point rounding.
+- Single-page access for stock bars, trades, quotes and news supports checkpointed downloads.
+- Optional WebSocket monitoring, timestamped market data, bounded queue configuration and opt-in reconnects for trade updates.
+
+### Changed
+
+- HTTPS and WebSockets now default to Rustls. Linux builds no longer require target OpenSSL libraries. AWS-LC still needs a C toolchain. WebSockets use bundled WebPKI roots. For the previous platform TLS behavior, set `default-features = false, features = ["native-tls"]`.
+- Only GET requests retry HTTP 429 and 504. Writes no longer follow redirects or retry automatically. Only Basic-auth GET requests follow redirects, including broker document downloads.
+- Market data reconnect policies now cover transient startup failures. Streams check subscription acknowledgments before reporting readiness.
+- Stock bar, trade, quote and news collectors report repeated page tokens instead of looping indefinitely.
+
 ## [0.12.1] - 2026-12-30
 
 Alpaca's event streams (Server-Sent Events). Tested against the reference's examples and schemas, not yet against the live API with credentials.

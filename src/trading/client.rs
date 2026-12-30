@@ -143,6 +143,28 @@ impl TradingClient {
 
     // ── Orders ────────────────────────────────────────────────────────────────
 
+    /// Submit once with a caller-persisted ID. A timeout, malformed success or
+    /// server error leaves the order unresolved. Cancellation also requires reconciliation.
+    pub async fn submit_order_once(&self, order: &OrderRequest) -> Result<Order, AlpacaError> {
+        let id = order
+            .client_order_id
+            .as_deref()
+            .filter(|s| !s.trim().is_empty())
+            .ok_or(AlpacaError::InvalidOrder(
+                "persist client_order_id before submitting",
+            ))?;
+        self.submit_order(order).await.map_err(|e| match e {
+            AlpacaError::Api {
+                status_code: 400..=407 | 409..=499,
+                ..
+            } => e,
+            source => AlpacaError::SubmissionUnknown {
+                client_order_id: id.to_owned(),
+                source: Box::new(source),
+            },
+        })
+    }
+
     pub async fn submit_order(&self, order: &OrderRequest) -> Result<Order, AlpacaError> {
         self.client.post("/orders", Some(order)).await
     }

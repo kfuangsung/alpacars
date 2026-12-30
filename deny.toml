@@ -28,6 +28,8 @@ allow = [
     "Apache-2.0",
     "BSD-3-Clause",
     "Unicode-3.0",
+    "ISC", # rustls-webpki and aws-lc
+    "CDLA-Permissive-2.0", # webpki-roots certificate data
 ]
 confidence-threshold = 0.8
 

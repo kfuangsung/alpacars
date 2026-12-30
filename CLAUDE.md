@@ -27,15 +27,16 @@ CI (`.github/workflows/ci.yml`) gates every PR on the following. Run them before
 
 ```bash
 cargo fmt --all -- --check
-cargo clippy --all-targets -- -D warnings
+cargo clippy --locked --all-features --all-targets -- -D warnings
 cargo build --all-targets --locked && cargo test --locked
+cargo test --locked --no-default-features --features native-tls
 RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --locked   # catches docs.rs build breakage
 cargo publish --dry-run --locked                          # packaging is a different code path from a normal build
 cargo semver-checks check-release                         # breaking changes vs the published crate
 cargo deny check                                          # advisories, licenses, bans, sources
 ```
 
-Tests also run on macOS and Windows, not just Linux — `tokio-tungstenite` uses `native-tls`, which is a different backend per platform.
+CI runs the Rustls default and the native TLS fallback on Linux, macOS and Windows. The ARM64 cross-link job checks that the default dependency tree excludes `native-tls` and `openssl-sys`.
 
 A caveat worth internalising: `cargo doc` and `cargo semver-checks` can **pass on a tree that does not compile**, because rustdoc does not type-check function bodies the way rustc does. Only `cargo build`/`cargo test` establish that the crate builds.
 
@@ -71,8 +72,8 @@ When adding a new endpoint, follow the existing domain's file split rather than 
 Every domain client (`TradingClient`, `BrokerClient`, `StockHistoricalDataClient`, etc.) wraps a `common::client::RestClient` rather than talking to `reqwest` directly. `RestClient` centralizes:
 
 - **Auth mode selection**: API key headers (`APCA-API-KEY-ID`/`APCA-API-SECRET-KEY`), OAuth Bearer token, or HTTP Basic — chosen via constructor flags, not per-request.
-- **Retry with exponential backoff**: automatic retry on HTTP 429/504, wait doubling each attempt (3s → 6s → 12s...), capped at 60s (`DEFAULT_RETRY_ATTEMPTS`, `DEFAULT_RETRY_WAIT_SECS`, `DEFAULT_RETRY_STATUS_CODES` in `common/client.rs`).
-- **Typed verbs**: `get`/`post`/`patch`/`put`/`delete` deserialize into a typed response (DELETE takes its parameters as a query string — Alpaca ignores DELETE bodies, which is how `close_position` once closed whole positions; there is deliberately no DELETE-with-body verb); `post_with_query`/`put_with_query` send both a query string and a body; `get_raw` returns `serde_json::Value` for endpoints whose shape varies (e.g. account activities); `post_void`/`delete_void` discard the body; `post_with_headers` adds per-request headers on top of the auth headers (used for the `Idempotency-Key` on `create_locate`). Extra headers are applied inside the retry loop, so they replay on every attempt — which is what an idempotency key needs. A header every request of a client must carry (the stock data `End-User-Id`) is set once with `set_default_header` instead.
+- **Retry with exponential backoff**: automatic GET-only retry on HTTP 429/504, wait doubling each attempt (3s → 6s → 12s...), capped at 60s (`DEFAULT_RETRY_ATTEMPTS`, `DEFAULT_RETRY_WAIT_SECS`, `DEFAULT_RETRY_STATUS_CODES` in `common/client.rs`).
+- **Typed verbs**: `get`/`post`/`patch`/`put`/`delete` deserialize into a typed response (DELETE takes its parameters as a query string — Alpaca ignores DELETE bodies, which is how `close_position` once closed whole positions; there is deliberately no DELETE-with-body verb); `post_with_query`/`put_with_query` send both a query string and a body; `get_raw` returns `serde_json::Value` for endpoints whose shape varies (e.g. account activities); `post_void`/`delete_void` discard the body; `post_with_headers` adds per-request headers on top of the auth headers (used for the `Idempotency-Key` on `create_locate`). Writes never follow redirects or retry automatically, including requests with idempotency keys. A header every request of a client must carry (the stock data `End-User-Id`) is set once with `set_default_header` instead.
 
 New client methods should be thin wrappers calling one of these verbs — don't reimplement request building or retry logic at the call site.
 

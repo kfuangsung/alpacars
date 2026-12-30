@@ -259,8 +259,32 @@ impl StockHistoricalDataClient {
 
     /// Fetch historical bars (auto-paginated).
     pub async fn get_stock_bars(&self, req: &StockBarsRequest) -> Result<BarSet, AlpacaError> {
+        let mut result: BarSet = HashMap::new();
+        let mut cursor = None;
+        let mut seen = std::collections::HashSet::new();
+        loop {
+            let page = self.get_stock_bars_page(req, cursor.as_deref()).await?;
+            for (sym, items) in page.data {
+                result.entry(sym).or_default().extend(items);
+            }
+            let Some(next) = page.next_page_token else {
+                return Ok(result);
+            };
+            if !seen.insert(next.clone()) {
+                return Err(AlpacaError::RepeatedCursor);
+            }
+            cursor = Some(next);
+        }
+    }
+
+    /// Read one page of bars. Resume with the returned token and the same request.
+    pub async fn get_stock_bars_page(
+        &self,
+        req: &StockBarsRequest,
+        cursor: Option<&str>,
+    ) -> Result<super::Page<BarSet>, AlpacaError> {
         let tf = req.timeframe.clone().unwrap_or_else(TimeFrame::day).value();
-        let mut params = BarsParams {
+        let params = BarsParams {
             symbols: Self::symbols_str(&req.symbols),
             timeframe: tf,
             start: req.start,
@@ -271,23 +295,15 @@ impl StockHistoricalDataClient {
             currency: req.currency.clone(),
             sort: req.sort.clone(),
             asof: req.asof.clone(),
-            page_token: None,
+            page_token: cursor.map(str::to_owned),
         };
 
-        let mut result: BarSet = HashMap::new();
-        loop {
-            let resp: PagedBars = self.client.get("/stocks/bars", Some(&params)).await?;
-            if let Some(bars) = resp.bars {
-                for (sym, b) in bars {
-                    result.entry(sym).or_default().extend(b);
-                }
-            }
-            match resp.next_page_token {
-                Some(t) if !t.is_empty() => params.page_token = Some(t),
-                _ => break,
-            }
-        }
-        Ok(with_symbols(result))
+        let resp: PagedBars = self.client.get("/stocks/bars", Some(&params)).await?;
+        super::Page::new(
+            with_symbols(resp.bars.unwrap_or_default()),
+            resp.next_page_token,
+            cursor,
+        )
     }
 
     /// Fetch historical quotes (auto-paginated).
@@ -295,7 +311,31 @@ impl StockHistoricalDataClient {
         &self,
         req: &StockQuotesRequest,
     ) -> Result<QuoteSet, AlpacaError> {
-        let mut params = QuotesParams {
+        let mut result: QuoteSet = HashMap::new();
+        let mut cursor = None;
+        let mut seen = std::collections::HashSet::new();
+        loop {
+            let page = self.get_stock_quotes_page(req, cursor.as_deref()).await?;
+            for (sym, items) in page.data {
+                result.entry(sym).or_default().extend(items);
+            }
+            let Some(next) = page.next_page_token else {
+                return Ok(result);
+            };
+            if !seen.insert(next.clone()) {
+                return Err(AlpacaError::RepeatedCursor);
+            }
+            cursor = Some(next);
+        }
+    }
+
+    /// Read one page of quotes. Resume with the returned token and the same request.
+    pub async fn get_stock_quotes_page(
+        &self,
+        req: &StockQuotesRequest,
+        cursor: Option<&str>,
+    ) -> Result<super::Page<QuoteSet>, AlpacaError> {
+        let params = QuotesParams {
             symbols: Self::symbols_str(&req.symbols),
             start: req.start,
             end: req.end,
@@ -303,23 +343,15 @@ impl StockHistoricalDataClient {
             feed: req.feed.clone(),
             currency: req.currency.clone(),
             sort: req.sort.clone(),
-            page_token: None,
+            page_token: cursor.map(str::to_owned),
         };
 
-        let mut result: QuoteSet = HashMap::new();
-        loop {
-            let resp: PagedQuotes = self.client.get("/stocks/quotes", Some(&params)).await?;
-            if let Some(quotes) = resp.quotes {
-                for (sym, q) in quotes {
-                    result.entry(sym).or_default().extend(q);
-                }
-            }
-            match resp.next_page_token {
-                Some(t) if !t.is_empty() => params.page_token = Some(t),
-                _ => break,
-            }
-        }
-        Ok(with_symbols(result))
+        let resp: PagedQuotes = self.client.get("/stocks/quotes", Some(&params)).await?;
+        super::Page::new(
+            with_symbols(resp.quotes.unwrap_or_default()),
+            resp.next_page_token,
+            cursor,
+        )
     }
 
     /// Fetch historical trades (auto-paginated).
@@ -327,7 +359,31 @@ impl StockHistoricalDataClient {
         &self,
         req: &StockTradesRequest,
     ) -> Result<TradeSet, AlpacaError> {
-        let mut params = TradesParams {
+        let mut result: TradeSet = HashMap::new();
+        let mut cursor = None;
+        let mut seen = std::collections::HashSet::new();
+        loop {
+            let page = self.get_stock_trades_page(req, cursor.as_deref()).await?;
+            for (sym, items) in page.data {
+                result.entry(sym).or_default().extend(items);
+            }
+            let Some(next) = page.next_page_token else {
+                return Ok(result);
+            };
+            if !seen.insert(next.clone()) {
+                return Err(AlpacaError::RepeatedCursor);
+            }
+            cursor = Some(next);
+        }
+    }
+
+    /// Read one page of trades. Resume with the returned token and the same request.
+    pub async fn get_stock_trades_page(
+        &self,
+        req: &StockTradesRequest,
+        cursor: Option<&str>,
+    ) -> Result<super::Page<TradeSet>, AlpacaError> {
+        let params = TradesParams {
             symbols: Self::symbols_str(&req.symbols),
             start: req.start,
             end: req.end,
@@ -335,23 +391,15 @@ impl StockHistoricalDataClient {
             feed: req.feed.clone(),
             currency: req.currency.clone(),
             sort: req.sort.clone(),
-            page_token: None,
+            page_token: cursor.map(str::to_owned),
         };
 
-        let mut result: TradeSet = HashMap::new();
-        loop {
-            let resp: PagedTrades = self.client.get("/stocks/trades", Some(&params)).await?;
-            if let Some(trades) = resp.trades {
-                for (sym, t) in trades {
-                    result.entry(sym).or_default().extend(t);
-                }
-            }
-            match resp.next_page_token {
-                Some(t) if !t.is_empty() => params.page_token = Some(t),
-                _ => break,
-            }
-        }
-        Ok(with_symbols(result))
+        let resp: PagedTrades = self.client.get("/stocks/trades", Some(&params)).await?;
+        super::Page::new(
+            with_symbols(resp.trades.unwrap_or_default()),
+            resp.next_page_token,
+            cursor,
+        )
     }
 
     /// Fetch the latest trade for each requested symbol.

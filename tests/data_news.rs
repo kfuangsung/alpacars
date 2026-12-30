@@ -75,3 +75,20 @@ async fn test_get_news_paginates() {
     let news = client.get_news(&req).await.unwrap();
     assert_eq!(news.len(), 2);
 }
+
+#[tokio::test]
+async fn repeated_news_token_is_an_error() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_string(r#"{"news":[],"next_page_token":"same"}"#),
+        )
+        .expect(2)
+        .mount(&server)
+        .await;
+    let client = common::news_client(&server.uri());
+    assert!(matches!(
+        client.get_news(&Default::default()).await,
+        Err(alpacars::AlpacaError::RepeatedCursor)
+    ));
+}

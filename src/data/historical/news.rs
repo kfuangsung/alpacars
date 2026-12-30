@@ -75,16 +75,29 @@ impl NewsClient {
         let mut params = req.clone();
         let mut all_news: NewsSet = Vec::new();
 
+        let mut seen = std::collections::HashSet::new();
         loop {
-            let resp: NewsResponse = self.client.get("/news", Some(&params)).await?;
-            if let Some(articles) = resp.news {
-                all_news.extend(articles);
+            let page = self.get_news_page(&params).await?;
+            all_news.extend(page.data);
+            let Some(next) = page.next_page_token else {
+                return Ok(all_news);
+            };
+            if !seen.insert(next.clone()) {
+                return Err(AlpacaError::RepeatedCursor);
             }
-            match resp.next_page_token {
-                Some(t) if !t.is_empty() => params.page_token = Some(t),
-                _ => break,
-            }
+            params.page_token = Some(next);
         }
-        Ok(all_news)
+    }
+    /// Read exactly one page. Resume by setting the request's page_token.
+    pub async fn get_news_page(
+        &self,
+        req: &NewsRequest,
+    ) -> Result<super::Page<NewsSet>, AlpacaError> {
+        let resp: NewsResponse = self.client.get("/news", Some(req)).await?;
+        super::Page::new(
+            resp.news.unwrap_or_default(),
+            resp.next_page_token,
+            req.page_token.as_deref(),
+        )
     }
 }

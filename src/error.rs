@@ -5,6 +5,18 @@ use thiserror::Error;
 #[derive(Debug, Error)]
 #[non_exhaustive]
 pub enum AlpacaError {
+    #[error("invalid order: {0}")]
+    InvalidOrder(&'static str),
+    #[error("pagination cursor repeated")]
+    RepeatedCursor,
+    /// A write may have reached Alpaca. Reconcile by client ID before another order.
+    #[error("unknown submission outcome for {client_order_id}: {source}")]
+    SubmissionUnknown {
+        client_order_id: String,
+        #[source]
+        source: Box<AlpacaError>,
+    },
+
     #[error("HTTP error: {0}")]
     Http(#[from] reqwest::Error),
 

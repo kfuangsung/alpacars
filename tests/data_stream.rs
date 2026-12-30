@@ -754,3 +754,102 @@ fn test_stream_futures_are_send() {
     assert_send_static::<DataEventStream>();
     assert_send_static::<StockDataStream>();
 }
+
+#[tokio::test]
+async fn timed_batch_and_queue_pressure() {
+    use alpacars::common::monitor::StreamNotice;
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let mut stream = stock_stream(listener.local_addr().unwrap());
+    stream.subscribe_trades(["AAPL"], |_| {});
+    let (tx, mut rx) = tokio::sync::mpsc::channel(1);
+    let mut events = stream
+        .with_event_capacity(1.try_into().unwrap())
+        .with_monitor(move |notice| {
+            if let StreamNotice::Backpressure { capacity: 1 } = notice {
+                tx.try_send(()).unwrap();
+            }
+        })
+        .into_stream();
+    let mut ws = accept_subscribed(&listener).await;
+    send_json(&mut ws, json!([doc_trade(1.0), doc_trade(2.0)])).await;
+    tokio::time::timeout(TIMEOUT, rx.recv())
+        .await
+        .unwrap()
+        .unwrap();
+    let mut stamps = Vec::new();
+    for expected in [1.0, 2.0] {
+        let (event, time) = tokio::time::timeout(TIMEOUT, events.next_timed())
+            .await
+            .unwrap()
+            .unwrap()
+            .unwrap();
+        assert!(matches!(event,DataStreamEvent::Trade(t) if t.price==expected));
+        stamps.push(time.unwrap().monotonic);
+    }
+    assert_eq!(stamps[0], stamps[1]);
+}
+
+#[tokio::test]
+async fn startup_retry_rejects_partial_subscription() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let mut stream = stock_stream(listener.local_addr().unwrap());
+    stream.subscribe_trades(["AAPL", "AMD"], |_| {});
+    let mut events = stream.with_reconnect(fast_reconnect()).into_stream();
+    drop(listener.accept().await.unwrap());
+    let _ws = tokio::time::timeout(TIMEOUT, accept_subscribed(&listener))
+        .await
+        .unwrap();
+    let err = tokio::time::timeout(TIMEOUT, events.next())
+        .await
+        .unwrap()
+        .unwrap()
+        .unwrap_err();
+    assert!(err.to_string().contains("incomplete subscription"));
+}
+
+#[tokio::test]
+async fn news_revisions_share_raw_receipt() {
+    use alpacars::{common::monitor::StreamNotice, data::live::NewsDataStream};
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("ws://{}", listener.local_addr().unwrap());
+    let (tx, mut rx) = tokio::sync::mpsc::channel(2);
+    let mut stream =
+        NewsDataStream::new_with_url("key", "secret", &url).with_monitor(move |notice| {
+            if let StreamNotice::Frame {
+                received,
+                bytes,
+                binary: false,
+            } = notice
+            {
+                tx.try_send((received, bytes.to_vec())).unwrap();
+            }
+        });
+    stream.subscribe_news(["*"], |_| {});
+    let mut events = stream.into_stream();
+    let (tcp, _) = listener.accept().await.unwrap();
+    let mut ws = tokio_tungstenite::accept_async(tcp).await.unwrap();
+    assert_eq!(next_json(&mut ws).await["action"], "auth");
+    assert_eq!(next_json(&mut ws).await["news"], json!(["*"]));
+    let batch = json!([{"T":"subscription","news":["*"]},{"T":"n","id":42,"headline":"first"},{"T":"n","id":42,"headline":"corrected"}]);
+    send_json(&mut ws, batch.clone()).await;
+    let (receipt, raw) = tokio::time::timeout(TIMEOUT, rx.recv())
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(raw, batch.to_string().as_bytes());
+    for headline in ["first", "corrected"] {
+        let (item, time) = tokio::time::timeout(TIMEOUT, events.next_timed())
+            .await
+            .unwrap()
+            .unwrap()
+            .unwrap();
+        assert_eq!(time.unwrap().wall, receipt.wall);
+        assert!(matches!(item,DataStreamEvent::News(n) if n.id==42 && n.headline==headline));
+    }
+}
+
+#[test]
+fn data_stream_connection_preserves_unwind_traits() {
+    fn assert_unwind_safe<T: std::panic::UnwindSafe + std::panic::RefUnwindSafe>() {}
+    assert_unwind_safe::<DataStreamConnection>();
+}

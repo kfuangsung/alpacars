@@ -1,4 +1,6 @@
 use crate::common::client::base_url;
+use crate::common::monitor::{Monitor, StreamNotice};
+use crate::data::live::ReconnectPolicy;
 use crate::error::AlpacaError;
 use crate::trading::models::TradeUpdate;
 use futures_util::{SinkExt, StreamExt};
@@ -39,6 +41,8 @@ pub struct TradingStream {
     url_override: Option<String>,
     trade_update_handler: Option<TradeUpdateHandler>,
     stop: watch::Sender<bool>,
+    reconnect: Option<ReconnectPolicy>,
+    monitor: Monitor,
 }
 
 impl TradingStream {
@@ -50,6 +54,8 @@ impl TradingStream {
             url_override: None,
             trade_update_handler: None,
             stop: watch::channel(false).0,
+            reconnect: None,
+            monitor: Monitor::default(),
         }
     }
 
@@ -78,18 +84,79 @@ impl TradingStream {
         }
     }
 
-    /// Connect and run the event loop until the stream ends, [`stop`](Self::stop) is called,
-    /// or an error occurs. A refused authentication returns
-    /// [`AlpacaError::InvalidCredentials`].
+    /// Opt into transport recovery. The caller must reconcile any missed fills.
+    pub fn with_reconnect(mut self, policy: ReconnectPolicy) -> Self {
+        self.reconnect = Some(policy);
+        self
+    }
+    /// Observe incoming frames and lifecycle transitions synchronously. Do not block.
+    pub fn with_monitor(mut self, f: impl Fn(StreamNotice<'_>) + Send + Sync + 'static) -> Self {
+        self.monitor = Monitor::new(f);
+        self
+    }
+
+    /// Run until stopped or a terminal error. Authentication and protocol failures
+    /// are terminal. Only confirmed trade_updates subscriptions reset the retry budget.
     pub async fn run(&self) -> Result<(), AlpacaError> {
+        let result = self.supervise().await;
+        self.monitor.notify(StreamNotice::Ended);
+        result
+    }
+
+    async fn supervise(&self) -> Result<(), AlpacaError> {
         let mut stop = self.stop.subscribe();
-        if *stop.borrow() {
-            return Ok(());
+        let mut attempts = 0u32;
+        loop {
+            if *stop.borrow() {
+                return Ok(());
+            }
+            let mut ready = false;
+            let result = self.session(&mut stop, &mut ready).await;
+            if *stop.borrow() {
+                return Ok(());
+            }
+            self.monitor.notify(StreamNotice::Disconnected);
+            if !matches!(result, Ok(()) | Err(AlpacaError::WebSocket(_))) {
+                return result;
+            }
+            let Some(policy) = &self.reconnect else {
+                return result;
+            };
+            if ready {
+                attempts = 0;
+            }
+            if policy.max_attempts.is_some_and(|max| attempts >= max) {
+                return result.and(Err(AlpacaError::WebSocket(
+                    "trading reconnect budget exhausted".into(),
+                )));
+            }
+            attempts = attempts.saturating_add(1);
+            let delay = policy.backoff(attempts);
+            self.monitor.notify(StreamNotice::Retrying {
+                attempt: attempts,
+                delay,
+            });
+            tokio::select! {
+                _=stop.wait_for(|s|*s)=>return Ok(()),
+                _=tokio::time::sleep(delay)=>{}
+            }
         }
+    }
+
+    async fn session(
+        &self,
+        stop: &mut watch::Receiver<bool>,
+        ready: &mut bool,
+    ) -> Result<(), AlpacaError> {
+        let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(30);
+        let mut authorized = false;
         let url = self.stream_url();
         debug!(url, paper = self.paper, "connecting to trading stream");
-        let (ws, _) = connect_async(url)
-            .await
+        let (ws,_)=tokio::select!{
+            _=stop.wait_for(|s|*s)=>return Ok(()),
+            _=tokio::time::sleep_until(deadline)=>return Err(AlpacaError::WebSocket("connect timeout".into())),
+            result=connect_async(url)=>result
+        }
             .map_err(|e| AlpacaError::WebSocket(e.to_string()))?;
 
         let (mut write, mut read) = ws.split();
@@ -122,6 +189,7 @@ impl TradingStream {
         loop {
             let msg = tokio::select! {
                 msg = read.next() => msg,
+                _=tokio::time::sleep_until(deadline), if !*ready=>return Err(AlpacaError::WebSocket("listen timeout".into())),
                 // `wait_for`'s guard is not `Send`; drop it inside so `run` can be spawned.
                 _ = async { drop(stop.wait_for(|stopped| *stopped).await) } => {
                     debug!("trading stream stopped");
@@ -131,18 +199,37 @@ impl TradingStream {
             };
             let Some(msg) = msg else { break };
             let msg = msg.map_err(|e| AlpacaError::WebSocket(e.to_string()))?;
+            self.monitor.frame(&msg);
             match msg {
                 Message::Text(text) => match serde_json::from_str(&text) {
-                    Ok(event) => Self::handle_event(&event, handler.as_ref())?,
-                    Err(e) => warn!(error = %e, "failed to parse trading stream message"),
+                    Ok(event) => Self::handle_event(
+                        &event,
+                        handler.as_ref(),
+                        &mut authorized,
+                        ready,
+                        &self.monitor,
+                    )?,
+                    Err(e) => {
+                        self.monitor.notify(StreamNotice::DecodeFailure);
+                        return Err(e.into());
+                    }
                 },
                 // The paper stream sends `trade_updates` in binary frames (Alpaca's
                 // "Websocket Streaming" doc). They carry JSON, or MessagePack if negotiated.
                 Message::Binary(bytes) => match serde_json::from_slice(&bytes)
                     .or_else(|_| rmp_serde::from_slice::<serde_json::Value>(&bytes))
                 {
-                    Ok(event) => Self::handle_event(&event, handler.as_ref())?,
-                    Err(e) => warn!(error = %e, "failed to parse binary trading stream message"),
+                    Ok(event) => Self::handle_event(
+                        &event,
+                        handler.as_ref(),
+                        &mut authorized,
+                        ready,
+                        &self.monitor,
+                    )?,
+                    Err(e) => {
+                        self.monitor.notify(StreamNotice::DecodeFailure);
+                        return Err(AlpacaError::Msgpack(e.to_string()));
+                    }
                 },
                 Message::Close(frame) => {
                     debug!(frame = ?frame, "trading stream closed by server");
@@ -163,22 +250,33 @@ impl TradingStream {
     fn handle_event(
         event: &serde_json::Value,
         handler: Option<&TradeUpdateHandler>,
+        authorized: &mut bool,
+        ready: &mut bool,
+        monitor: &Monitor,
     ) -> Result<(), AlpacaError> {
         let stream = event["stream"].as_str().unwrap_or("");
         if stream == "trade_updates" {
+            if !*ready {
+                return Err(AlpacaError::Stream {
+                    code: 0,
+                    msg: "update before confirmed subscription".into(),
+                });
+            }
             let event_type = event["data"]["event"].as_str().unwrap_or("unknown");
             info!(event_type, "trading stream: trade_updates event received");
             if let Some(h) = handler {
                 match serde_json::from_value::<TradeUpdate>(event["data"].clone()) {
                     Ok(update) => h(update),
                     Err(e) => {
-                        warn!(error = %e, raw = %event["data"], "failed to deserialize TradeUpdate");
+                        monitor.notify(StreamNotice::DecodeFailure);
+                        return Err(e.into());
                     }
                 }
             }
         } else if stream == "authorization" {
             let status = event["data"]["status"].as_str().unwrap_or("unknown");
             if status == "authorized" {
+                *authorized = true;
                 info!("trading stream authenticated successfully");
             } else {
                 // `{"stream":"authorization","data":{"status":"unauthorized",…}}`, per the
@@ -189,6 +287,18 @@ impl TradingStream {
                 )));
             }
         } else if stream == "listening" {
+            if !*authorized
+                || !event["data"]["streams"]
+                    .as_array()
+                    .is_some_and(|streams| streams.iter().any(|s| s == "trade_updates"))
+            {
+                return Err(AlpacaError::Stream {
+                    code: 0,
+                    msg: "trade_updates subscription not confirmed".into(),
+                });
+            }
+            *ready = true;
+            monitor.notify(StreamNotice::Ready);
             info!("trading stream subscription confirmed");
         } else if !stream.is_empty() {
             debug!(stream, "received message for unhandled stream");

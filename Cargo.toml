@@ -7,15 +7,19 @@ description = "Async Rust SDK for Alpaca Markets API"
 license = "MIT OR Apache-2.0"
 authors = ["Kachain Fuangsung <kachain.f@outlook.com>"]
 repository = "https://github.com/kfuangsung/alpacars"
-homepage = "https://github.com/kfuangsung/alpacars"
 documentation = "https://docs.rs/alpacars"
 readme = "README.md"
 keywords = ["alpaca", "trading", "api", "async", "sdk"]
 categories = ["api-bindings", "asynchronous", "network-programming"]
 
+[features]
+default = ["rustls"]
+rustls = ["reqwest/rustls", "tokio-tungstenite/rustls-tls-webpki-roots"]
+native-tls = ["reqwest/native-tls", "tokio-tungstenite/native-tls"]
+
 [dependencies]
 tokio = { version = "1", features = ["full"] }
-reqwest = { version = "0.13", default-features = false, features = ["json", "query", "native-tls", "charset", "http2", "system-proxy"] }
+reqwest = { version = "0.13", default-features = false, features = ["json", "query", "charset", "http2", "system-proxy"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
@@ -23,7 +27,7 @@ uuid = { version = "1", features = ["serde", "v4"] }
 jiff = { version = "1", default-features = false, features = ["std", "serde"] }
 base64 = "0.23"
 url = "2"
-tokio-tungstenite = { version = "0.30", features = ["native-tls"] }
+tokio-tungstenite = "0.30"
 futures-util = "0.3"
 rmp-serde = "1"
 tracing = "0.1"

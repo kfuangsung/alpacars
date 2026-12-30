@@ -26,9 +26,10 @@
 //! - **Market data:** keys are optional for the crypto clients; the stock client takes a
 //!   `sandbox` flag.
 //!
-//! Requests that fail with HTTP 429 or 504 are retried with exponential backoff (3 s, 6 s, 12 s, …,
-//! capped at 60 s). Historical bars, quotes and trades are paginated for you: one call returns
-//! the whole range.
+//! GET requests that fail with HTTP 429 or 504 are retried with exponential backoff (3 s, 6 s, 12 s, …,
+//! capped at 60 s). Writes are sent once. See [`TradingClient::submit_order_once`](crate::trading::client::TradingClient::submit_order_once)
+//! for handling ambiguous results. Historical methods collect all pages by default.
+//! Stock bars, quotes, trades and news also support fetching one page at a time.
 //!
 //! # Trading
 //!

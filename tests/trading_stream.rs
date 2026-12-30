@@ -202,3 +202,57 @@ async fn test_trading_stream_stop() {
     // A stopped stream stays stopped.
     stream.run().await.unwrap();
 }
+
+#[tokio::test]
+async fn reconnects_and_stops_on_revoked_credentials() {
+    use alpacars::{common::monitor::StreamNotice, data::live::ReconnectPolicy};
+    use std::time::Duration;
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let server = tokio::spawn(async move {
+        for i in 0..3 {
+            let (tcp, _) = listener.accept().await.unwrap();
+            let mut ws = tokio_tungstenite::accept_async(tcp).await.unwrap();
+            assert_eq!(next_json(&mut ws).await["action"], "auth");
+            assert_eq!(next_json(&mut ws).await["action"], "listen");
+            let status = if i == 2 { "unauthorized" } else { "authorized" };
+            ws.send(Message::Text(
+                json!({"stream":"authorization","data":{"status":status}})
+                    .to_string()
+                    .into(),
+            ))
+            .await
+            .unwrap();
+            if i < 2 {
+                ws.send(Message::Text(
+                    json!({"stream":"listening","data":{"streams":["trade_updates"]}})
+                        .to_string()
+                        .into(),
+                ))
+                .await
+                .unwrap();
+                ws.close(None).await.unwrap();
+            }
+        }
+    });
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let sink = seen.clone();
+    let stream = TradingStream::new_with_url("key", "secret", &format!("ws://{addr}"))
+        .with_reconnect(ReconnectPolicy {
+            max_attempts: Some(1),
+            initial_backoff: Duration::from_millis(1),
+            ..Default::default()
+        })
+        .with_monitor(move |event| match event {
+            StreamNotice::Ready => sink.lock().unwrap().push(0),
+            StreamNotice::Retrying { attempt, .. } => sink.lock().unwrap().push(attempt),
+            _ => {}
+        });
+    let err = tokio::time::timeout(Duration::from_secs(10), stream.run())
+        .await
+        .unwrap()
+        .unwrap_err();
+    assert!(matches!(err, alpacars::AlpacaError::InvalidCredentials(_)));
+    server.await.unwrap();
+    assert_eq!(*seen.lock().unwrap(), vec![0, 1, 0, 1]);
+}

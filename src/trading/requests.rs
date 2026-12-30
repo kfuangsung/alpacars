@@ -626,3 +626,27 @@ pub struct GetTokenizationRequestsRequest {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub limit: Option<u32>,
 }
+
+/// Format positive fixed-point price or quantity units exactly, rejecting off-tick inputs.
+/// Supply the broker's applicable increment in the same units. No rounding is performed.
+pub fn fixed_order_value(
+    units: u64,
+    scale: u32,
+    increment: u64,
+) -> Result<String, crate::AlpacaError> {
+    let invalid =
+        crate::AlpacaError::InvalidOrder("invalid scale, zero value or off-increment value");
+    if units == 0 || units.checked_rem(increment) != Some(0) {
+        return Err(invalid);
+    }
+    if scale == 0 {
+        return Ok(units.to_string());
+    }
+    let base = 10u64.checked_pow(scale).ok_or(invalid)?;
+    Ok(format!(
+        "{}.{:0width$}",
+        units / base,
+        units % base,
+        width = scale as usize
+    ))
+}

@@ -329,3 +329,38 @@ async fn test_get_stock_snapshot_empty() {
 
     assert!(snapshots.is_empty());
 }
+
+#[tokio::test]
+async fn resumable_sip_quotes_keep_symbols_and_cursor() {
+    use wiremock::matchers::query_param;
+    let server = MockServer::start().await;
+    let client = common::stock_client(&server.uri());
+    let request = StockQuotesRequest {
+        symbols: vec!["AAPL".into()],
+        feed: Some(alpacars::data::enums::DataFeed::Sip),
+        ..Default::default()
+    };
+    Mock::given(path("/v2/stocks/quotes")).and(query_param("feed","sip"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({"quotes":{"AAPL":[{"t":"2026-10-01T10:00:00.123456789Z","ap":5.1,"as":4,"bp":5.0,"bs":1}]},"next_page_token":"x+/="})))
+        .expect(1).up_to_n_times(1).mount(&server).await;
+    let page = client.get_stock_quotes_page(&request, None).await.unwrap();
+    assert_eq!(page.data["AAPL"][0].symbol, "AAPL");
+    assert_eq!(
+        page.data["AAPL"][0].timestamp.as_nanosecond() % 1_000_000_000,
+        123456789
+    );
+    assert_eq!(page.next_page_token.as_deref(), Some("x+/="));
+    Mock::given(query_param("page_token", "x+/="))
+        .and(query_param("feed", "sip"))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_string(r#"{"quotes":null,"next_page_token":""}"#),
+        )
+        .expect(1)
+        .mount(&server)
+        .await;
+    let last = client
+        .get_stock_quotes_page(&request, page.next_page_token.as_deref())
+        .await
+        .unwrap();
+    assert!(last.data.is_empty() && last.next_page_token.is_none());
+}
