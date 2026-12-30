@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Alpaca's event streams (Server-Sent Events). Tested against the reference's examples and schemas, not yet against the live API with credentials.
+
+### Added
+- `EventStream<T>`: a `futures_util::Stream` of typed events. `EventRange` picks live events only, a replay that continues live, or a fixed range. Dropped-event and server-error notices arrive as `AlpacaError::Stream` with code 0. It does not reconnect; resume with `EventRange::after(event_id)`.
+- `TradingClient::get_account_activity_events`: trades and non-trade activities as they happen.
+- `CorporateActionsClient::get_corporate_action_events`, filtered by kind and region, and `CorporateActionsClient::new_sandbox`. Alpaca documents the stream, but its production server still answered 404 on 2026-12-30.
+- `BrokerClient` streams: `get_account_status_events`, `get_non_trading_activity_events`, `get_transfer_events`, `get_journal_events`, `get_legacy_journal_events`, `get_funding_status_events`, `get_trade_events`, `get_admin_action_events`, `get_ipo_events`, `get_rebalancer_events`, `get_system_events` and `get_account_activity_events`.
+- `BrokerClient::get_account_activity_event`: one activity event by its ID.
+- `TradeEvent::TradeBust` and `TradeCorrect`.
+- `Order.cancel_requested_at`, `swap_rate`, `swap_fee_bps` and `usd`, which the Broker API sends.
+- `examples/event_stream.rs`.
+
+### Deprecated
+- `GetEventsRequest`, which no method ever took. Use `EventRange`.
+
 ## [0.12.0] - 2026-12-30
 
 Synced with Alpaca's changelog through 2026-12-23: event contract, index and non-US stock data, and who initiated an order. Migrating:

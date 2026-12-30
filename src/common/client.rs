@@ -1,3 +1,4 @@
+use crate::common::events::EventStream;
 use crate::error::AlpacaError;
 use reqwest::{header, Client, Method, StatusCode};
 use serde::{de::DeserializeOwned, Serialize};
@@ -285,6 +286,30 @@ impl RestClient {
             .send_with_retry(Method::GET, &url, q, None, None)
             .await?;
         Ok(resp.bytes().await?.to_vec())
+    }
+
+    /// `GET` a Server-Sent Events endpoint. Connecting is retried like any other request; the
+    /// open stream is not.
+    pub async fn get_events<Q, T>(
+        &self,
+        path: &str,
+        query: Option<&Q>,
+    ) -> Result<EventStream<T>, AlpacaError>
+    where
+        Q: Serialize,
+        T: DeserializeOwned,
+    {
+        let url = self.build_url(path);
+        let q = query.map(serde_json::to_value).transpose()?;
+        let mut headers = header::HeaderMap::new();
+        headers.insert(
+            header::ACCEPT,
+            header::HeaderValue::from_static("text/event-stream"),
+        );
+        let resp = self
+            .send_with_retry(Method::GET, &url, q, None, Some(&headers))
+            .await?;
+        Ok(EventStream::new(resp))
     }
 
     pub async fn get<Q, R>(&self, path: &str, query: Option<&Q>) -> Result<R, AlpacaError>

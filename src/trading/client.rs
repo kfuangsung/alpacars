@@ -1,4 +1,5 @@
 use crate::common::client::{base_url, RestClient};
+use crate::common::events::{EventRange, EventStream};
 use crate::error::AlpacaError;
 use crate::trading::enums::ActivityType;
 use crate::trading::models::*;
@@ -125,6 +126,18 @@ impl TradingClient {
                 ),
                 filter,
             )
+            .await
+    }
+
+    /// Stream account activities as they happen (`GET /v2beta1/events/activities`). Alpaca
+    /// sends no past activities unless `range` has a start.
+    pub async fn get_account_activity_events(
+        &self,
+        range: Option<&EventRange>,
+    ) -> Result<EventStream<ActivityEvent>, AlpacaError> {
+        self.client
+            .with_api_version("v2beta1")
+            .get_events("/events/activities", range)
             .await
     }
 

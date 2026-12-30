@@ -29,7 +29,8 @@ pub enum AlpacaError {
 
     /// An error message from a market data stream: `[{"T":"error","code":…,"msg":…}]`, with
     /// the code and message from Alpaca's error table (for example `402 auth failed`,
-    /// `406 connection limit exceeded`, `409 insufficient subscription`).
+    /// `406 connection limit exceeded`, `409 insufficient subscription`). Code 0 is a notice on
+    /// an [`EventStream`](crate::common::events::EventStream), which has no codes.
     #[error("stream error {code}: {msg}")]
     Stream { code: u16, msg: String },
 }

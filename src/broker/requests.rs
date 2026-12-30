@@ -1,5 +1,6 @@
 use crate::broker::enums::*;
 use crate::common::enums::Sort;
+use crate::common::events::EventRange;
 use crate::trading::enums::{
     AccountStatus, ActivityCategory, ActivityType, AssetClass, QueryOrderStatus,
 };
@@ -654,6 +655,11 @@ pub struct GetRunsRequest {
     pub limit: Option<u32>,
 }
 
+/// No client method takes this; the `get_*_events` methods take an [`EventRange`].
+#[deprecated(
+    since = "0.12.1",
+    note = "use `EventRange`, which every event stream takes"
+)]
 #[derive(Debug, Clone, Serialize, Default)]
 pub struct GetEventsRequest {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -906,4 +912,38 @@ pub struct ListSettlementsRequest {
     /// `next_page_token` from a previous response.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub page_token: Option<String>,
+}
+
+/// Filters for [`get_account_status_events`](crate::broker::client::BrokerClient::get_account_status_events).
+#[derive(Debug, Clone, Serialize, Default)]
+pub struct AccountStatusEventsRequest {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(flatten)]
+    pub range: EventRange,
+}
+
+/// Filters for [`get_journal_events`](crate::broker::client::BrokerClient::get_journal_events)
+/// and [`get_legacy_journal_events`](crate::broker::client::BrokerClient::get_legacy_journal_events).
+#[derive(Debug, Clone, Serialize, Default)]
+pub struct JournalEventsRequest {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(flatten)]
+    pub range: EventRange,
+}
+
+/// Filters for [`get_non_trading_activity_events`](crate::broker::client::BrokerClient::get_non_trading_activity_events).
+#[derive(Debug, Clone, Serialize, Default)]
+pub struct NonTradingActivityEventsRequest {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    /// Only activities linked by this ID.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub group_id: Option<Uuid>,
+    /// Also send journals that are still `Pending`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub include_preprocessing: Option<bool>,
+    #[serde(flatten)]
+    pub range: EventRange,
 }

@@ -1,0 +1,78 @@
+[
+  {
+    "account_id": "4db36989-6565-4011-9126-39fe6b3d9bf6",
+    "at": "2021-06-14T09:59:15.232782Z",
+    "event_id": 122039,
+    "event_ulid": "01F84ZC0H0Q1QN7XPNWX44HF5J",
+    "status_from": "",
+    "status_to": "APPROVED"
+  },
+  {
+    "account_blocked": true,
+    "account_id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
+    "account_number": "text",
+    "admin_configurations": {
+      "acct_daily_transfer_limit": {
+        "from": "text",
+        "to": "text"
+      },
+      "allow_instant_ach": true,
+      "disable_algodash_access": true,
+      "disable_api_key": true,
+      "disable_crypto": true,
+      "disable_day_trading": true,
+      "disable_fractional": true,
+      "disable_shorting": true,
+      "incoming_transfers_blocked": true,
+      "max_margin_multiplier": {
+        "from": "text",
+        "to": "text"
+      },
+      "max_options_trading_level": {
+        "from": "text",
+        "to": "text"
+      },
+      "outgoing_transfers_blocked": true,
+      "restrict_to_liquidation_reasons": {
+        "ach_return": true,
+        "position_to_equity_ratio": true,
+        "unspecified": true
+      }
+    },
+    "at": "2026-10-05T14:30:00.123456Z",
+    "cash_interest": {
+      "apr_tier_name_from": "text",
+      "apr_tier_name_to": "text",
+      "currency": "USD",
+      "status_from": "text",
+      "status_to": "text"
+    },
+    "crypto_status_from": "text",
+    "crypto_status_to": "text",
+    "event_id": 7,
+    "event_ulid": "01K6Q6ZJ7M2X3T0E4B9N8RCW5D",
+    "fpsl": {
+      "US": {
+        "status_from": "text",
+        "status_to": "text",
+        "tier_from": "text",
+        "tier_to": "text"
+      }
+    },
+    "kyc_results": {
+      "accept": null,
+      "additional_information": "text",
+      "indeterminate": null,
+      "reject": null,
+      "summary": "pass"
+    },
+    "options": {
+      "approved_level_from": 7,
+      "approved_level_to": 7
+    },
+    "reason": "text",
+    "status_from": "APPROVED",
+    "status_to": "ACTIVE",
+    "trading_blocked": true
+  }
+]

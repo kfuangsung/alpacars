@@ -1,0 +1,39 @@
+[
+  {
+    "activity_subtype": "text",
+    "activity_type": "text",
+    "asset": {
+      "cusip": "037833100",
+      "id": "790f3f26-4e7c-4f46-93f4-0425a28873da",
+      "isin": "US0378331005",
+      "symbol": "AAPL"
+    },
+    "at": "2026-10-05T14:30:00.123456Z",
+    "currency": "text",
+    "event_id": "01K6Q6ZJ7M2X3T0E4B9N8RCW5D",
+    "executed_at": "2026-10-05T14:30:00.123456Z",
+    "net_amount": "1.5",
+    "previous_id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
+    "price": "1.5",
+    "qty": "1.5",
+    "ref_id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
+    "settle_date": "2026-10-05",
+    "status": "text",
+    "swap_fee_bps": "1.5",
+    "swap_rate": "1.5",
+    "details": {
+      "asset_id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
+      "client_order_id": "text",
+      "commission": "1.5",
+      "cum_qty": "1.5",
+      "cusip": "text",
+      "execution_type": "fill",
+      "leaves_qty": "1.5",
+      "order_id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
+      "order_status": "text",
+      "settlement_currency": "text",
+      "side": "buy",
+      "symbol": "text"
+    }
+  }
+]

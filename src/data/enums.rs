@@ -303,3 +303,106 @@ impl GlobalStockFeed {
         }
     }
 }
+
+/// Kind of a [`CorporateActionEvent`](crate::data::models::CorporateActionEvent).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub enum CorporateActionEventType {
+    #[serde(rename = "capital_gains_distribution_corporateaction_event")]
+    CapitalGainsDistribution,
+    #[serde(rename = "cash_dividend_corporateaction_event")]
+    CashDividend,
+    #[serde(rename = "cash_merger_corporateaction_event")]
+    CashMerger,
+    #[serde(rename = "equity_partial_call_corporateaction_event")]
+    EquityPartialCall,
+    #[serde(rename = "forward_split_corporateaction_event")]
+    ForwardSplit,
+    #[serde(rename = "name_change_corporateaction_event")]
+    NameChange,
+    #[serde(rename = "redemption_corporateaction_event")]
+    Redemption,
+    #[serde(rename = "reorganization_corporateaction_event")]
+    Reorganization,
+    #[serde(rename = "reverse_split_corporateaction_event")]
+    ReverseSplit,
+    #[serde(rename = "rights_distribution_corporateaction_event")]
+    RightsDistribution,
+    #[serde(rename = "spin_off_corporateaction_event")]
+    SpinOff,
+    #[serde(rename = "stock_and_cash_merger_corporateaction_event")]
+    StockAndCashMerger,
+    #[serde(rename = "stock_dividend_corporateaction_event")]
+    StockDividend,
+    #[serde(rename = "stock_merger_corporateaction_event")]
+    StockMerger,
+    #[serde(rename = "unit_split_corporateaction_event")]
+    UnitSplit,
+    #[serde(rename = "worthless_removal_corporateaction_event")]
+    WorthlessRemoval,
+    /// A value this version of the crate does not recognize yet. Alpaca adds values over
+    /// time; this keeps such responses parseable. Not meaningful to send in a request.
+    #[serde(other)]
+    Unknown,
+}
+
+/// What happened to the corporate action.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub enum CorporateActionEventAction {
+    #[serde(rename = "insert")]
+    Insert,
+    #[serde(rename = "update")]
+    Update,
+    #[serde(rename = "delete")]
+    Delete,
+    /// A value this version of the crate does not recognize yet. Alpaca adds values over
+    /// time; this keeps such responses parseable. Not meaningful to send in a request.
+    #[serde(other)]
+    Unknown,
+}
+
+/// Market of a corporate action, and the filter on it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub enum CorporateActionRegion {
+    /// Every market. Only a filter; no event has it.
+    #[serde(rename = "all")]
+    All,
+    #[serde(rename = "us")]
+    Us,
+    #[serde(rename = "non_us")]
+    NonUs,
+    /// A value this version of the crate does not recognize yet. Alpaca adds values over
+    /// time; this keeps such responses parseable. Not meaningful to send in a request.
+    #[serde(other)]
+    Unknown,
+}
+
+/// Sub-classification of a cash dividend.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub enum CashDividendSubType {
+    #[serde(rename = "interest")]
+    Interest,
+    #[serde(rename = "return_of_capital")]
+    ReturnOfCapital,
+    /// A value this version of the crate does not recognize yet. Alpaca adds values over
+    /// time; this keeps such responses parseable. Not meaningful to send in a request.
+    #[serde(other)]
+    Unknown,
+}
+
+/// How the shares called in an equity partial call were allocated.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub enum LotteryType {
+    #[serde(rename = "original")]
+    Original,
+    #[serde(rename = "supplemental")]
+    Supplemental,
+    /// A value this version of the crate does not recognize yet. Alpaca adds values over
+    /// time; this keeps such responses parseable. Not meaningful to send in a request.
+    #[serde(other)]
+    Unknown,
+}

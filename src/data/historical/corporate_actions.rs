@@ -1,6 +1,8 @@
 use crate::common::client::{base_url, RestClient};
 use crate::common::enums::Sort;
-use crate::data::models::CorporateActionsSet;
+use crate::common::events::{EventRange, EventStream};
+use crate::data::enums::{CorporateActionEventType, CorporateActionRegion};
+use crate::data::models::{CorporateActionEvent, CorporateActionsSet};
 use crate::error::AlpacaError;
 use jiff::civil::Date;
 use serde::Serialize;
@@ -37,6 +39,20 @@ pub struct CorporateActionsRequest {
     pub page_token: Option<String>,
 }
 
+/// Filters for [`CorporateActionsClient::get_corporate_action_events`].
+#[derive(Debug, Clone, Serialize, Default)]
+pub struct CorporateActionEventsRequest {
+    /// Only these kinds; every kind when `None`.
+    #[serde(rename = "type", skip_serializing_if = "Option::is_none")]
+    pub types: Option<Vec<CorporateActionEventType>>,
+    /// Every market when `None`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub region: Option<CorporateActionRegion>,
+    /// Both ends are inclusive: resuming from an event ID delivers that event again.
+    #[serde(flatten)]
+    pub range: EventRange,
+}
+
 /// Async client for the Alpaca Corporate Actions API.
 #[derive(Clone)]
 pub struct CorporateActionsClient {
@@ -57,6 +73,11 @@ impl CorporateActionsClient {
         })
     }
 
+    /// Create a client for the sandbox data API, which takes sandbox keys.
+    pub fn new_sandbox(api_key: &str, secret_key: &str) -> Result<Self, AlpacaError> {
+        Self::new_with_url(api_key, secret_key, base_url::DATA_SANDBOX)
+    }
+
     /// Create a client pointed at a custom base URL (for testing / mocking).
     #[doc(hidden)]
     pub fn new_with_url(
@@ -74,6 +95,21 @@ impl CorporateActionsClient {
                 false,
             )?,
         })
+    }
+
+    /// Stream corporate actions as they are added, changed and removed
+    /// (`GET /v1beta1/events/corporate-actions`).
+    ///
+    /// Alpaca documents this stream for production and sandbox, but on 2026-12-30 production
+    /// still answered `404 endpoint not found`. See [`Self::new_sandbox`].
+    pub async fn get_corporate_action_events(
+        &self,
+        filter: Option<&CorporateActionEventsRequest>,
+    ) -> Result<EventStream<CorporateActionEvent>, AlpacaError> {
+        self.client
+            .with_api_version("v1beta1")
+            .get_events("/events/corporate-actions", filter)
+            .await
     }
 
     /// Fetch corporate actions (auto-paginated).

@@ -2,13 +2,15 @@ use crate::broker::enums::JitAssetClass;
 use crate::broker::models::*;
 use crate::broker::requests::*;
 use crate::common::client::{base_url, RestClient};
+use crate::common::events::{EventRange, EventStream};
 use crate::error::AlpacaError;
 use crate::trading::enums::ActivityType;
 use crate::trading::models::{
-    Asset, Calendar, Clock, ClosePositionResponse, MarketCalendar, MarketClocksResponse, Order,
-    Position, TradeAccount, Watchlist,
+    ActivityEvent, Asset, Calendar, Clock, ClosePositionResponse, MarketCalendar,
+    MarketClocksResponse, Order, Position, TradeAccount, Watchlist,
 };
 use crate::trading::requests::{GetMarketCalendarRequest, GetMarketClocksRequest};
+use futures_util::StreamExt;
 use uuid::Uuid;
 
 /// Async client for the Alpaca Broker API.
@@ -1144,4 +1146,179 @@ impl BrokerClient {
             .await?;
         Ok(resp.brokers.unwrap_or_default())
     }
+
+    // ── Event streams (SSE) ───────────────────────────────────────────────────
+    //
+    // The v1 streams take the ULID ends of an `EventRange` as `since_ulid`/`until_ulid`; their
+    // `since_id`/`until_id` are the integer IDs Alpaca removes on 2027-02-15.
+
+    /// Stream account changes: status, KYC results, blocks and settings
+    /// (`GET /v1/events/accounts/status`).
+    pub async fn get_account_status_events(
+        &self,
+        filter: Option<&AccountStatusEventsRequest>,
+    ) -> Result<EventStream<AccountStatusEvent>, AlpacaError> {
+        self.client
+            .get_events("/events/accounts/status", v1_event_query(filter)?.as_ref())
+            .await
+    }
+
+    /// Stream non-trading activities (`GET /v1/events/nta`).
+    pub async fn get_non_trading_activity_events(
+        &self,
+        filter: Option<&NonTradingActivityEventsRequest>,
+    ) -> Result<EventStream<NonTradingActivityEvent>, AlpacaError> {
+        self.client
+            .get_events("/events/nta", v1_event_query(filter)?.as_ref())
+            .await
+    }
+
+    /// Stream transfer status changes (`GET /v1/events/transfers/status`). Alpaca marks this stream
+    /// as legacy; [`Self::get_funding_status_events`] also covers banks and funding wallets.
+    pub async fn get_transfer_events(
+        &self,
+        range: Option<&EventRange>,
+    ) -> Result<EventStream<TransferStatusEvent>, AlpacaError> {
+        self.client
+            .get_events("/events/transfers/status", v1_event_query(range)?.as_ref())
+            .await
+    }
+
+    /// Stream journal status changes from the v1 stream (`GET /v1/events/journals/status`), which
+    /// Alpaca marks as legacy. Prefer [`Self::get_journal_events`].
+    pub async fn get_legacy_journal_events(
+        &self,
+        filter: Option<&JournalEventsRequest>,
+    ) -> Result<EventStream<LegacyJournalStatusEvent>, AlpacaError> {
+        self.client
+            .get_events("/events/journals/status", v1_event_query(filter)?.as_ref())
+            .await
+    }
+
+    /// Stream journal status changes (`GET /v2/events/journals/status`).
+    pub async fn get_journal_events(
+        &self,
+        filter: Option<&JournalEventsRequest>,
+    ) -> Result<EventStream<JournalStatusEvent>, AlpacaError> {
+        self.client
+            .with_api_version("v2")
+            .get_events("/events/journals/status", filter)
+            .await
+    }
+
+    /// Stream status changes of transfers, banks and funding wallets
+    /// (`GET /v2/events/funding/status`).
+    pub async fn get_funding_status_events(
+        &self,
+        range: Option<&EventRange>,
+    ) -> Result<EventStream<FundingStatusEvent>, AlpacaError> {
+        self.client
+            .with_api_version("v2")
+            .get_events("/events/funding/status", range)
+            .await
+    }
+
+    /// Stream order events of every account (`GET /v2/events/trades`).
+    pub async fn get_trade_events(
+        &self,
+        range: Option<&EventRange>,
+    ) -> Result<EventStream<TradeUpdateEvent>, AlpacaError> {
+        self.client
+            .with_api_version("v2")
+            .get_events("/events/trades", range)
+            .await
+    }
+
+    /// Stream actions Alpaca staff and systems take (`GET /v2/events/admin-actions`).
+    pub async fn get_admin_action_events(
+        &self,
+        range: Option<&EventRange>,
+    ) -> Result<EventStream<AdminActionEvent>, AlpacaError> {
+        self.client
+            .with_api_version("v2")
+            .get_events("/events/admin-actions", range)
+            .await
+    }
+
+    /// Stream IPO offerings and allocations (`GET /v2/events/ipos`).
+    pub async fn get_ipo_events(
+        &self,
+        range: Option<&EventRange>,
+    ) -> Result<EventStream<IpoEvent>, AlpacaError> {
+        self.client
+            .with_api_version("v2")
+            .get_events("/events/ipos", range)
+            .await
+    }
+
+    /// Stream changes to rebalancing portfolios and runs (`GET /v2/events/rebalancer`).
+    pub async fn get_rebalancer_events(
+        &self,
+        range: Option<&EventRange>,
+    ) -> Result<EventStream<RebalancerEvent>, AlpacaError> {
+        self.client
+            .with_api_version("v2")
+            .get_events("/events/rebalancer", range)
+            .await
+    }
+
+    /// Stream notices that end-of-day balances and positions are ready (`GET /v2/events/system`).
+    pub async fn get_system_events(
+        &self,
+        range: Option<&EventRange>,
+    ) -> Result<EventStream<SystemEvent>, AlpacaError> {
+        self.client
+            .with_api_version("v2")
+            .get_events("/events/system", range)
+            .await
+    }
+
+    /// Stream activities of every account (`GET /v2beta1/events/activities`).
+    pub async fn get_account_activity_events(
+        &self,
+        range: Option<&EventRange>,
+    ) -> Result<EventStream<ActivityEvent>, AlpacaError> {
+        self.client
+            .with_api_version("v2beta1")
+            .get_events("/events/activities", range)
+            .await
+    }
+
+    /// Fetch one activity event again by its ULID
+    /// (`GET /v2beta1/accounts/{account_id}/events/activities/{event_id}`).
+    pub async fn get_account_activity_event(
+        &self,
+        account_id: &Uuid,
+        event_id: &str,
+    ) -> Result<ActivityEvent, AlpacaError> {
+        let mut events = self
+            .client
+            .with_api_version("v2beta1")
+            .get_events(
+                &format!("/accounts/{account_id}/events/activities/{event_id}"),
+                None::<&()>,
+            )
+            .await?;
+        events.next().await.unwrap_or_else(|| {
+            Err(AlpacaError::Stream {
+                code: 0,
+                msg: "the response held no event".to_string(),
+            })
+        })
+    }
+}
+
+/// The query of a v1 event stream, with the ends of its `EventRange` under their v1 names.
+fn v1_event_query<Q: serde::Serialize>(
+    filter: Option<&Q>,
+) -> Result<Option<serde_json::Value>, AlpacaError> {
+    let mut query = filter.map(serde_json::to_value).transpose()?;
+    if let Some(query) = query.as_mut().and_then(|q| q.as_object_mut()) {
+        for (from, to) in [("since_id", "since_ulid"), ("until_id", "until_ulid")] {
+            if let Some(value) = query.remove(from) {
+                query.insert(to.to_string(), value);
+            }
+        }
+    }
+    Ok(query)
 }

@@ -1,0 +1,34 @@
+[
+  {
+    "account_id": "8e00606a-c9ac-409a-ba45-f55e8f77984a",
+    "at": "2024-11-26T15:25:17.803914Z",
+    "description": "",
+    "entry_type": "JNLC",
+    "event_ulid": "01JDMH7BKCCB4XY5F11HN63NZX",
+    "id": "afb78fa2-7e4c-4e0a-bca2-2e0d26a87f88",
+    "net_amount": 10,
+    "qty": 0,
+    "settle_date": "2024-11-26",
+    "status": "executed",
+    "symbol": "",
+    "system_date": "2024-11-26"
+  },
+  {
+    "account_id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
+    "at": "2026-10-05T14:30:00.123456Z",
+    "cusip": "037833100",
+    "description": "Example description",
+    "entry_type": "JNLC",
+    "event_id": 7,
+    "event_ulid": "01K6Q6ZJ7M2X3T0E4B9N8RCW5D",
+    "id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
+    "net_amount": 1,
+    "per_share_amount": 0.3,
+    "price": "0.38921",
+    "qty": 1.5,
+    "settle_date": "2026-10-05",
+    "status": "executed",
+    "symbol": "AAPL",
+    "system_date": "2026-10-05"
+  }
+]

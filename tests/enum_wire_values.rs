@@ -888,3 +888,144 @@ fn test_market_phase_and_global_feed_match_reference() {
         assert_eq!(parsed.as_str(), feed);
     }
 }
+
+#[test]
+fn test_event_stream_enums_match_reference() {
+    use alpacars::{broker, data, trading};
+    // The schemas of the subscribeto…sse and get-v1-events-nta pages.
+    assert_round_trips(
+        &["executed", "correct", "canceled", "pending"],
+        broker::enums::NonTradingActivityStatus::Unknown,
+    );
+    assert_round_trips(&["pass", "fail"], broker::enums::KycSummary::Unknown);
+    assert_round_trips(
+        &["single", "batch"],
+        broker::enums::IdempotencyKeyType::Unknown,
+    );
+    assert_round_trips(
+        &["BankRelationship", "WireBank", "Transfer", "FundingWallet"],
+        broker::enums::FundingEntityType::Unknown,
+    );
+    assert_round_trips(
+        &[
+            "liquidation_admin_event",
+            "legacy_note_admin_event",
+            "note_admin_event",
+            "transaction_cancel_admin_event",
+            "acats_status_admin_event",
+        ],
+        broker::enums::AdminActionType::Unknown,
+    );
+    assert_round_trips(
+        &["accounts", "order", "other", "acats"],
+        broker::enums::AdminActionCategory::Unknown,
+    );
+    assert_round_trips(
+        &["account", "owner", "correspondent"],
+        broker::enums::AdminActionBelongsToKind::Unknown,
+    );
+    assert_round_trips(
+        &["admin", "service"],
+        broker::enums::AdminActionCreatedByKind::Unknown,
+    );
+    assert_round_trips(
+        &["internal", "external", "correspondent_only"],
+        broker::enums::AdminActionVisibility::Unknown,
+    );
+    assert_round_trips(
+        &["INCOMING", "OUTGOING", "UNSPECIFIED"],
+        broker::enums::AdminActionAcatsTransferDirection::Unknown,
+    );
+    assert_round_trips(
+        &["FULL", "PARTIAL", "RCR", "UNSPECIFIED"],
+        broker::enums::AdminActionAcatsTransferType::Unknown,
+    );
+    assert_round_trips(
+        &[
+            "Allocation",
+            "Offering",
+            "OfferingUpdate",
+            "Prospectus",
+            "SixtyMinMail",
+            "OfferingCancellation",
+        ],
+        broker::enums::IpoEventVerb::Unknown,
+    );
+    assert_round_trips(
+        &[
+            "portfolio.status_changed",
+            "run.created",
+            "run.status_changed",
+        ],
+        broker::enums::RebalancerEventType::Unknown,
+    );
+    assert_round_trips(
+        &["eod_balances_ready", "eod_positions_ready"],
+        broker::enums::SystemEventType::Unknown,
+    );
+    assert_round_trips(
+        &["fill", "partial_fill", "trade_correct", "trade_bust"],
+        trading::enums::ActivityExecutionType::Unknown,
+    );
+    assert_round_trips(
+        &[
+            "new",
+            "fill",
+            "partial_fill",
+            "canceled",
+            "expired",
+            "done_for_day",
+            "replaced",
+            "rejected",
+            "pending_new",
+            "accepted",
+            "stopped",
+            "pending_cancel",
+            "pending_replace",
+            "calculated",
+            "suspended",
+            "order_replace_rejected",
+            "order_cancel_rejected",
+            "trade_bust",
+            "trade_correct",
+        ],
+        trading::enums::TradeEvent::Unknown,
+    );
+    assert_round_trips(
+        &[
+            "capital_gains_distribution_corporateaction_event",
+            "cash_dividend_corporateaction_event",
+            "cash_merger_corporateaction_event",
+            "equity_partial_call_corporateaction_event",
+            "forward_split_corporateaction_event",
+            "name_change_corporateaction_event",
+            "redemption_corporateaction_event",
+            "reorganization_corporateaction_event",
+            "reverse_split_corporateaction_event",
+            "rights_distribution_corporateaction_event",
+            "spin_off_corporateaction_event",
+            "stock_and_cash_merger_corporateaction_event",
+            "stock_dividend_corporateaction_event",
+            "stock_merger_corporateaction_event",
+            "unit_split_corporateaction_event",
+            "worthless_removal_corporateaction_event",
+        ],
+        data::enums::CorporateActionEventType::Unknown,
+    );
+    assert_round_trips(
+        &["insert", "update", "delete"],
+        data::enums::CorporateActionEventAction::Unknown,
+    );
+    assert_round_trips(
+        &["all", "us", "non_us"],
+        data::enums::CorporateActionRegion::Unknown,
+    );
+    assert_round_trips(
+        &["interest", "return_of_capital"],
+        data::enums::CashDividendSubType::Unknown,
+    );
+    assert_round_trips(
+        &["original", "supplemental"],
+        data::enums::LotteryType::Unknown,
+    );
+}

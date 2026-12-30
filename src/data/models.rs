@@ -1,10 +1,13 @@
 use crate::data::enums::{
-    EventContractStatus, EventContractType, MarketType, StockTradeUpdate, TakerSide,
+    CashDividendSubType, CorporateActionEventAction, CorporateActionEventType,
+    CorporateActionRegion, EventContractStatus, EventContractType, LotteryType, MarketType,
+    StockTradeUpdate, TakerSide,
 };
 use crate::trading::enums::EventOutcome;
 use jiff::{civil::Date, Timestamp};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use uuid::Uuid;
 
 /// Deserializes a stream message's `"t"`. JSON sends an RFC 3339 string. Msgpack (the option
 /// stream is msgpack only) sends the msgpack Timestamp extension, type -1, which rmp-serde
@@ -961,4 +964,111 @@ pub(crate) fn with_symbols<V: SetSymbol>(mut map: HashMap<String, V>) -> HashMap
         v.set_symbol(symbol);
     }
     map
+}
+
+/// A security handed out in a reorganization: `new_rate` shares for every `source_rate` held.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct CorporateActionStockMovement {
+    pub symbol: String,
+    pub cusip: String,
+    pub isin: Option<String>,
+    pub new_rate: String,
+    pub source_rate: String,
+}
+
+/// The corporate action a [`CorporateActionEvent`] is about. One type holds the fields of every
+/// kind; which are set depends on `event_type`. Rates and prices are decimal strings, unlike the
+/// numbers `get_corporate_actions` returns.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct CorporateActionEventDetails {
+    /// ID of the corporate action, the same across its events.
+    pub id: Uuid,
+    pub process_date: Date,
+    pub currency: Option<String>,
+    pub symbol: Option<String>,
+    pub cusip: Option<String>,
+    pub isin: Option<String>,
+    pub ex_date: Option<Date>,
+    pub record_date: Option<Date>,
+    pub payable_date: Option<Date>,
+    pub effective_date: Option<Date>,
+    /// Rights distributions.
+    pub expiration_date: Option<Date>,
+    pub due_bill_on_date: Option<Date>,
+    pub due_bill_off_date: Option<Date>,
+    pub due_bill_redemption_date: Option<Date>,
+    pub rate: Option<String>,
+    /// Stock dividends: `0.05` for a 5% dividend, where `rate` is `1.05`.
+    pub additional_rate: Option<String>,
+    /// Cash paid per share, in mergers and reorganizations that also pay stock.
+    pub cash_rate: Option<String>,
+    /// Capital gains distributions.
+    pub long_term_rate: Option<String>,
+    /// Capital gains distributions.
+    pub short_term_rate: Option<String>,
+    /// Cash dividends: outside the regular schedule.
+    pub special: Option<bool>,
+    /// Cash dividends: the issuer is not US-based.
+    pub foreign: Option<bool>,
+    /// Cash dividends.
+    pub sub_type: Option<CashDividendSubType>,
+    /// Before a split or name change.
+    pub old_symbol: Option<String>,
+    pub old_cusip: Option<String>,
+    pub old_isin: Option<String>,
+    pub old_rate: Option<String>,
+    /// After a split or name change, or the security handed out.
+    pub new_symbol: Option<String>,
+    pub new_cusip: Option<String>,
+    pub new_isin: Option<String>,
+    pub new_rate: Option<String>,
+    /// The security a spin-off or right comes from.
+    pub source_symbol: Option<String>,
+    pub source_cusip: Option<String>,
+    pub source_isin: Option<String>,
+    pub source_rate: Option<String>,
+    /// The company being bought.
+    pub acquiree_symbol: Option<String>,
+    pub acquiree_cusip: Option<String>,
+    pub acquiree_isin: Option<String>,
+    pub acquiree_rate: Option<String>,
+    /// The surviving company.
+    pub acquirer_symbol: Option<String>,
+    pub acquirer_cusip: Option<String>,
+    pub acquirer_isin: Option<String>,
+    pub acquirer_rate: Option<String>,
+    /// The second security a unit splits into.
+    pub alternate_symbol: Option<String>,
+    pub alternate_cusip: Option<String>,
+    pub alternate_isin: Option<String>,
+    pub alternate_rate: Option<String>,
+    /// Reorganizations: the securities handed out.
+    pub stock_movements: Option<Vec<CorporateActionStockMovement>>,
+    /// Equity partial calls: paid per called share.
+    pub price: Option<String>,
+    /// Equity partial calls.
+    pub dividend_rate: Option<String>,
+    /// Equity partial calls.
+    pub lottery_type: Option<LotteryType>,
+    /// Equity partial calls.
+    pub lottery_date: Option<Date>,
+    /// Equity partial calls.
+    pub results_publication_date: Option<Date>,
+}
+
+/// A corporate action that was added, changed or removed.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct CorporateActionEvent {
+    /// ULID. Sorts by time; pass it to `EventRange::after` to resume.
+    pub event_id: String,
+    /// When the event was emitted.
+    pub at: Timestamp,
+    pub action: CorporateActionEventAction,
+    pub event_type: CorporateActionEventType,
+    pub region: CorporateActionRegion,
+    #[serde(rename = "ca")]
+    pub corporate_action: Box<CorporateActionEventDetails>,
 }

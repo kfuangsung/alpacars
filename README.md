@@ -48,6 +48,7 @@ The design mirrors `alpaca-py` closely so that anyone familiar with the Python S
 | 🪙 | **Tokenization** | Mint tokenized assets and look up requests by Alpaca, client, or issuer ID — on both Trading and Broker |
 | 🕰️ | **Historical market data** | US and non-US stocks, crypto, options, event contracts, indices, news, screener (most actives, movers) — bars, quotes and trades auto-paginate |
 | 📡 | **Live streaming** | Stocks, crypto, options, and news WebSocket streams, as per-event-type handlers or a `Stream`; opt-in reconnects; JSON and msgpack frames |
+| 📬 | **Event streams** | Server-Sent Events as a typed `Stream`, with replay: account activities, corporate actions, and the Broker API's account, transfer, journal, trade, IPO, rebalancer and system events |
 | 🔐 | **Three auth modes** | API key headers, OAuth Bearer token, HTTP Basic (Broker) |
 | 🔄 | **Retry with exponential backoff** | Automatic retry on HTTP 429 / 504 — wait doubles each attempt (3 s → 6 s → 12 s), capped at 60 s |
 | 🔍 | **Structured observability** | `tracing`-instrumented throughout — attach any `tracing-subscriber` to get request logs, retry events, and stream warnings |
@@ -260,11 +261,40 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
+### Event Streams (SSE)
+
+Account activities, corporate actions and the Broker API's events come as a `Stream` that can replay the past before going live:
+
+```rust,no_run
+use alpacars::common::EventRange;
+use alpacars::trading::client::TradingClient;
+use futures_util::StreamExt;
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let client = TradingClient::new("API_KEY", "SECRET_KEY", true)?; // paper
+
+    // `None` streams live events only.
+    let range = EventRange::since("2026-12-01".parse::<jiff::civil::Date>()?);
+    let mut events = client.get_account_activity_events(Some(&range)).await?;
+
+    while let Some(event) = events.next().await {
+        match event {
+            Ok(event) => println!("{} {:?}", event.activity_type, event.net_amount),
+            Err(e) => eprintln!("{e}"), // the stream goes on until it returns `None`
+        }
+    }
+    Ok(())
+}
+```
+
+An event stream does not reconnect: when it ends, resume with `EventRange::after(event_id)`.
+
 ---
 
 ## ▶️ Examples
 
-Four runnable examples are in `examples/`. Set your credentials, then:
+Five runnable examples are in `examples/`. Set your credentials, then:
 
 ```bash
 # 📈 Stock trading — orders, positions, historical data
@@ -278,6 +308,9 @@ APCA_API_KEY_ID=<key> APCA_API_SECRET_KEY=<secret> cargo run --example options_t
 
 # 🦋 Multi-leg options — straddle and iron condor
 APCA_API_KEY_ID=<key> APCA_API_SECRET_KEY=<secret> cargo run --example options_trading_mleg
+
+# 📬 Event stream — replay a week of account activities, then follow live
+APCA_API_KEY_ID=<key> APCA_API_SECRET_KEY=<secret> cargo run --example event_stream
 ```
 
 ---
@@ -311,7 +344,7 @@ CI additionally runs the suite on **macOS and Windows**, checks formatting and c
 | 📉 `IndexHistoricalDataClient` | Data | Index bars and values, historical and latest (beta at Alpaca) |
 | 📰 `NewsClient` | Data | News articles with optional full content |
 | 🔍 `ScreenerClient` | Data | Most actives, market movers |
-| 🏢 `CorporateActionsClient` | Data | Splits, dividends, spin-offs |
+| 🏢 `CorporateActionsClient` | Data | Splits, dividends, spin-offs, and an event stream of changes |
 | 📡 `StockDataStream` | Streaming | Real-time stock trades, quotes, bars, statuses |
 | 📡 `CryptoDataStream` | Streaming | Real-time crypto trades, quotes, bars, orderbooks |
 | 📡 `OptionDataStream` | Streaming | Real-time options trades and quotes |

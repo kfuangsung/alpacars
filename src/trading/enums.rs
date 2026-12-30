@@ -298,10 +298,14 @@ pub enum TradeEvent {
     Suspended,
     OrderReplaceRejected,
     OrderCancelRejected,
+    /// An earlier execution was busted (Broker API event stream).
+    TradeBust = 19,
+    /// An earlier execution was corrected (Broker API event stream).
+    TradeCorrect = 20,
     /// A value this version of the crate does not recognize yet. Alpaca adds values over
     /// time; this keeps such responses parseable. Not meaningful to send in a request.
     #[serde(other)]
-    Unknown,
+    Unknown = 18,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -843,6 +847,24 @@ pub enum MarketPhase {
     Lunch,
     /// After hours.
     Post,
+    /// A value this version of the crate does not recognize yet. Alpaca adds values over
+    /// time; this keeps such responses parseable. Not meaningful to send in a request.
+    #[serde(other)]
+    Unknown,
+}
+
+/// What a trade activity records.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub enum ActivityExecutionType {
+    #[serde(rename = "fill")]
+    Fill,
+    #[serde(rename = "partial_fill")]
+    PartialFill,
+    #[serde(rename = "trade_correct")]
+    TradeCorrect,
+    #[serde(rename = "trade_bust")]
+    TradeBust,
     /// A value this version of the crate does not recognize yet. Alpaca adds values over
     /// time; this keeps such responses parseable. Not meaningful to send in a request.
     #[serde(other)]

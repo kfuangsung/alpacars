@@ -1667,3 +1667,246 @@ pub enum SettlementStatus {
     #[serde(other)]
     Unknown,
 }
+
+/// Status of a [`NonTradingActivityEvent`](crate::broker::models::NonTradingActivityEvent).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub enum NonTradingActivityStatus {
+    #[serde(rename = "executed")]
+    Executed,
+    #[serde(rename = "correct")]
+    Correct,
+    #[serde(rename = "canceled")]
+    Canceled,
+    /// Journals still being processed; sent only with `include_preprocessing`.
+    #[serde(rename = "pending")]
+    Pending,
+    /// A value this version of the crate does not recognize yet. Alpaca adds values over
+    /// time; this keeps such responses parseable. Not meaningful to send in a request.
+    #[serde(other)]
+    Unknown,
+}
+
+/// Overall outcome of an account's KYC checks.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub enum KycSummary {
+    #[serde(rename = "pass")]
+    Pass,
+    #[serde(rename = "fail")]
+    Fail,
+    /// A value this version of the crate does not recognize yet. Alpaca adds values over
+    /// time; this keeps such responses parseable. Not meaningful to send in a request.
+    #[serde(other)]
+    Unknown,
+}
+
+/// Whether a journal's idempotency key covers one journal or a batch.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub enum IdempotencyKeyType {
+    #[serde(rename = "single")]
+    Single,
+    #[serde(rename = "batch")]
+    Batch,
+    /// A value this version of the crate does not recognize yet. Alpaca adds values over
+    /// time; this keeps such responses parseable. Not meaningful to send in a request.
+    #[serde(other)]
+    Unknown,
+}
+
+/// What a [`FundingStatusEvent`](crate::broker::models::FundingStatusEvent) is about.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub enum FundingEntityType {
+    #[serde(rename = "BankRelationship")]
+    BankRelationship,
+    #[serde(rename = "WireBank")]
+    WireBank,
+    #[serde(rename = "Transfer")]
+    Transfer,
+    #[serde(rename = "FundingWallet")]
+    FundingWallet,
+    /// A value this version of the crate does not recognize yet. Alpaca adds values over
+    /// time; this keeps such responses parseable. Not meaningful to send in a request.
+    #[serde(other)]
+    Unknown,
+}
+
+/// Kind of an [`AdminActionEvent`](crate::broker::models::AdminActionEvent).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub enum AdminActionType {
+    #[serde(rename = "liquidation_admin_event")]
+    Liquidation,
+    #[serde(rename = "legacy_note_admin_event")]
+    LegacyNote,
+    #[serde(rename = "note_admin_event")]
+    Note,
+    #[serde(rename = "transaction_cancel_admin_event")]
+    TransactionCancel,
+    #[serde(rename = "acats_status_admin_event")]
+    AcatsStatus,
+    /// A value this version of the crate does not recognize yet. Alpaca adds values over
+    /// time; this keeps such responses parseable. Not meaningful to send in a request.
+    #[serde(other)]
+    Unknown,
+}
+
+/// Area an admin action belongs to.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub enum AdminActionCategory {
+    #[serde(rename = "accounts")]
+    Accounts,
+    #[serde(rename = "order")]
+    Order,
+    #[serde(rename = "other")]
+    Other,
+    #[serde(rename = "acats")]
+    Acats,
+    /// A value this version of the crate does not recognize yet. Alpaca adds values over
+    /// time; this keeps such responses parseable. Not meaningful to send in a request.
+    #[serde(other)]
+    Unknown,
+}
+
+/// What an admin action was taken on.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub enum AdminActionBelongsToKind {
+    #[serde(rename = "account")]
+    Account,
+    #[serde(rename = "owner")]
+    Owner,
+    #[serde(rename = "correspondent")]
+    Correspondent,
+    /// A value this version of the crate does not recognize yet. Alpaca adds values over
+    /// time; this keeps such responses parseable. Not meaningful to send in a request.
+    #[serde(other)]
+    Unknown,
+}
+
+/// Who took an admin action.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub enum AdminActionCreatedByKind {
+    #[serde(rename = "admin")]
+    Admin,
+    #[serde(rename = "service")]
+    Service,
+    /// A value this version of the crate does not recognize yet. Alpaca adds values over
+    /// time; this keeps such responses parseable. Not meaningful to send in a request.
+    #[serde(other)]
+    Unknown,
+}
+
+/// Who can see an admin action.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub enum AdminActionVisibility {
+    #[serde(rename = "internal")]
+    Internal,
+    #[serde(rename = "external")]
+    External,
+    #[serde(rename = "correspondent_only")]
+    CorrespondentOnly,
+    /// A value this version of the crate does not recognize yet. Alpaca adds values over
+    /// time; this keeps such responses parseable. Not meaningful to send in a request.
+    #[serde(other)]
+    Unknown,
+}
+
+/// Direction of the ACATS transfer in an admin action.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub enum AdminActionAcatsTransferDirection {
+    #[serde(rename = "INCOMING")]
+    Incoming,
+    #[serde(rename = "OUTGOING")]
+    Outgoing,
+    #[serde(rename = "UNSPECIFIED")]
+    Unspecified,
+    /// A value this version of the crate does not recognize yet. Alpaca adds values over
+    /// time; this keeps such responses parseable. Not meaningful to send in a request.
+    #[serde(other)]
+    Unknown,
+}
+
+/// Type of the ACATS transfer in an admin action.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub enum AdminActionAcatsTransferType {
+    #[serde(rename = "FULL")]
+    Full,
+    #[serde(rename = "PARTIAL")]
+    Partial,
+    #[serde(rename = "RCR")]
+    Rcr,
+    #[serde(rename = "UNSPECIFIED")]
+    Unspecified,
+    /// A value this version of the crate does not recognize yet. Alpaca adds values over
+    /// time; this keeps such responses parseable. Not meaningful to send in a request.
+    #[serde(other)]
+    Unknown,
+}
+
+/// Kind of an [`IpoEvent`](crate::broker::models::IpoEvent).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub enum IpoEventVerb {
+    /// An offering was published.
+    #[serde(rename = "Offering")]
+    Offering,
+    /// A published offering changed.
+    #[serde(rename = "OfferingUpdate")]
+    OfferingUpdate,
+    /// The prospectus is available.
+    #[serde(rename = "Prospectus")]
+    Prospectus,
+    /// The 60-minute pricing window opened; no new orders are accepted.
+    #[serde(rename = "SixtyMinMail")]
+    SixtyMinMail,
+    /// Final allocation for one account. The only verb about a single account.
+    #[serde(rename = "Allocation")]
+    Allocation,
+    /// The offering was canceled.
+    #[serde(rename = "OfferingCancellation")]
+    OfferingCancellation,
+    /// A value this version of the crate does not recognize yet. Alpaca adds values over
+    /// time; this keeps such responses parseable. Not meaningful to send in a request.
+    #[serde(other)]
+    Unknown,
+}
+
+/// Kind of a [`RebalancerEvent`](crate::broker::models::RebalancerEvent).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub enum RebalancerEventType {
+    #[serde(rename = "portfolio.status_changed")]
+    PortfolioStatusChanged,
+    #[serde(rename = "run.created")]
+    RunCreated,
+    #[serde(rename = "run.status_changed")]
+    RunStatusChanged,
+    /// A value this version of the crate does not recognize yet. Alpaca adds values over
+    /// time; this keeps such responses parseable. Not meaningful to send in a request.
+    #[serde(other)]
+    Unknown,
+}
+
+/// Kind of a [`SystemEvent`](crate::broker::models::SystemEvent).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub enum SystemEventType {
+    /// End-of-day balances are ready.
+    #[serde(rename = "eod_balances_ready")]
+    EodBalancesReady,
+    /// End-of-day positions are ready.
+    #[serde(rename = "eod_positions_ready")]
+    EodPositionsReady,
+    /// A value this version of the crate does not recognize yet. Alpaca adds values over
+    /// time; this keeps such responses parseable. Not meaningful to send in a request.
+    #[serde(other)]
+    Unknown,
+}

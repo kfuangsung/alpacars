@@ -1,0 +1,22 @@
+[
+  {
+    "account_id": "8e00606a-c9ac-409a-ba45-f55e8f77984a",
+    "at": "2025-04-11T19:52:24.066998Z",
+    "correspondent": "LPCA",
+    "entity_id": "c4ed4206-697b-4859-ab71-b9de6649859d",
+    "entity_type": "BankRelationship",
+    "event_id": "01F7VQQ782DM57SJNWAYMD14J9",
+    "status_to": "QUEUED"
+  },
+  {
+    "account_id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
+    "at": "2026-10-05T14:30:00.123456Z",
+    "correspondent": "text",
+    "entity_id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
+    "entity_type": "BankRelationship",
+    "event_id": "01K6Q6ZJ7M2X3T0E4B9N8RCW5D",
+    "reason": "text",
+    "status_from": "text",
+    "status_to": "text"
+  }
+]

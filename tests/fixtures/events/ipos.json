@@ -1,0 +1,77 @@
+[
+  {
+    "account_id": "6221407b-32b2-3e6b-a7fe-cd79e1b68ba3",
+    "at": "2026-03-20T00:15:42.318901Z",
+    "correspondent": "COR1",
+    "event_id": "01J9RTPZGHKVB8M3X4F5J7KCQ9",
+    "offering_reference": "FI111225",
+    "payload": {
+      "allocated_amount": "1764",
+      "allocated_shares": "42",
+      "cusip_id": "123456789",
+      "final_price": "42",
+      "subject": "IPO Allocation: Example Corp"
+    },
+    "received_at": "2026-03-20T00:15:42.103572Z",
+    "verb": "Allocation"
+  },
+  {
+    "at": "2026-03-20T12:24:58.807230Z",
+    "event_id": "01J9RPMV5TKB8WX3M4F1KZ7QH2",
+    "offering_reference": "FI111225",
+    "payload": {
+      "available_to_order": "Available",
+      "max_price": "42",
+      "min_price": "42",
+      "name": "Example Corp",
+      "source": "example source",
+      "ticker_symbol": "EXMP"
+    },
+    "received_at": "2026-03-20T12:24:58.500000Z",
+    "verb": "Offering"
+  },
+  {
+    "at": "2026-03-20T12:24:52.325158Z",
+    "event_id": "01J9RVB6Y4ZK8M3N7QD2WX1RFP",
+    "offering_reference": "FI111225",
+    "received_at": "2026-03-20T12:24:52.110430Z",
+    "verb": "OfferingCancellation"
+  },
+  {
+    "at": "2026-03-20T15:42:11.118274Z",
+    "event_id": "01J9RQ5HNZQK7M3RDVJ8XBPCT1",
+    "offering_reference": "FI111225",
+    "payload": {
+      "available_to_order": "Available",
+      "max_price": "44",
+      "min_price": "40",
+      "name": "Example Corp",
+      "source": "example source",
+      "ticker_symbol": "EXMP"
+    },
+    "received_at": "2026-03-20T15:42:10.892140Z",
+    "verb": "OfferingUpdate"
+  },
+  {
+    "at": "2026-03-19T23:26:46.853262Z",
+    "event_id": "01J9RSGD8JR2A4K7MZNTPVQ5XW",
+    "offering_reference": "FI111225",
+    "payload": {
+      "prospectus_url": "https://example.com/prospectus/example-corp.pdf",
+      "subject": "IPO Prospectus: Example Corp"
+    },
+    "received_at": "2026-03-19T23:26:46.612880Z",
+    "verb": "Prospectus"
+  },
+  {
+    "at": "2026-03-19T22:50:11.729329Z",
+    "event_id": "01J9RT9P3WYH8KCJM2KFQX5ZRD",
+    "offering_reference": "FI111225",
+    "payload": {
+      "sixty_minute_expiration_time": "2026-03-19T23:50:11.729329Z",
+      "subject": "IPO 60 Minute Mail: Example Corp"
+    },
+    "received_at": "2026-03-19T22:50:11.512640Z",
+    "verb": "SixtyMinMail"
+  }
+]

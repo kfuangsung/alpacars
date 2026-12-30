@@ -1,0 +1,348 @@
+[
+  {
+    "action": "insert",
+    "at": "2026-03-20T12:24:58.807230Z",
+    "event_id": "01J9RPMV5TKB8WX3M4F1KZ7QH2",
+    "region": "us",
+    "ca": {
+      "id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
+      "process_date": "2026-10-05",
+      "currency": "text",
+      "cusip": "text",
+      "ex_date": "2026-10-05",
+      "isin": "text",
+      "long_term_rate": "1.4372",
+      "payable_date": "2026-10-05",
+      "record_date": "2026-10-05",
+      "short_term_rate": "0.1051",
+      "symbol": "text"
+    },
+    "event_type": "capital_gains_distribution_corporateaction_event"
+  },
+  {
+    "action": "insert",
+    "at": "2026-03-20T12:24:58.807230Z",
+    "event_id": "01J9RPMV5TKB8WX3M4F1KZ7QH2",
+    "region": "us",
+    "ca": {
+      "id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
+      "process_date": "2026-10-05",
+      "currency": "text",
+      "cusip": "text",
+      "due_bill_off_date": "2026-10-05",
+      "due_bill_on_date": "2026-10-05",
+      "ex_date": "2026-10-05",
+      "foreign": true,
+      "isin": "text",
+      "payable_date": "2026-10-05",
+      "rate": "0.24",
+      "record_date": "2026-10-05",
+      "special": true,
+      "sub_type": "interest",
+      "symbol": "text"
+    },
+    "event_type": "cash_dividend_corporateaction_event"
+  },
+  {
+    "action": "insert",
+    "at": "2026-03-20T12:24:58.807230Z",
+    "event_id": "01J9RPMV5TKB8WX3M4F1KZ7QH2",
+    "region": "us",
+    "ca": {
+      "id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
+      "process_date": "2026-10-05",
+      "acquiree_cusip": "text",
+      "acquiree_isin": "text",
+      "acquiree_symbol": "text",
+      "acquirer_cusip": "text",
+      "acquirer_isin": "text",
+      "acquirer_symbol": "text",
+      "currency": "text",
+      "effective_date": "2026-10-05",
+      "payable_date": "2026-10-05",
+      "rate": "42.50"
+    },
+    "event_type": "cash_merger_corporateaction_event"
+  },
+  {
+    "action": "insert",
+    "at": "2026-03-20T12:24:58.807230Z",
+    "event_id": "01J9RPMV5TKB8WX3M4F1KZ7QH2",
+    "region": "us",
+    "ca": {
+      "id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
+      "process_date": "2026-10-05",
+      "currency": "text",
+      "cusip": "text",
+      "dividend_rate": "0.05",
+      "isin": "text",
+      "lottery_date": "2026-10-05",
+      "lottery_type": "original",
+      "payable_date": "2026-10-05",
+      "price": "15.00",
+      "record_date": "2026-10-05",
+      "results_publication_date": "2026-10-05",
+      "symbol": "text"
+    },
+    "event_type": "equity_partial_call_corporateaction_event"
+  },
+  {
+    "action": "insert",
+    "at": "2026-03-20T12:24:58.807230Z",
+    "event_id": "01J9RPMV5TKB8WX3M4F1KZ7QH2",
+    "region": "us",
+    "ca": {
+      "id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
+      "process_date": "2026-10-05",
+      "currency": "text",
+      "cusip": "text",
+      "due_bill_redemption_date": "2026-10-05",
+      "ex_date": "2026-10-05",
+      "isin": "text",
+      "new_rate": "4",
+      "old_rate": "1",
+      "payable_date": "2026-10-05",
+      "record_date": "2026-10-05",
+      "symbol": "text"
+    },
+    "event_type": "forward_split_corporateaction_event"
+  },
+  {
+    "action": "insert",
+    "at": "2026-03-20T12:24:58.807230Z",
+    "event_id": "01J9RPMV5TKB8WX3M4F1KZ7QH2",
+    "region": "us",
+    "ca": {
+      "id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
+      "process_date": "2026-10-05",
+      "currency": "text",
+      "new_cusip": "text",
+      "new_isin": "text",
+      "new_symbol": "text",
+      "old_cusip": "text",
+      "old_isin": "text",
+      "old_symbol": "text"
+    },
+    "event_type": "name_change_corporateaction_event"
+  },
+  {
+    "action": "insert",
+    "at": "2026-03-20T12:24:58.807230Z",
+    "event_id": "01J9RPMV5TKB8WX3M4F1KZ7QH2",
+    "region": "us",
+    "ca": {
+      "id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
+      "process_date": "2026-10-05",
+      "currency": "text",
+      "cusip": "text",
+      "isin": "text",
+      "payable_date": "2026-10-05",
+      "rate": "25.00",
+      "symbol": "text"
+    },
+    "event_type": "redemption_corporateaction_event"
+  },
+  {
+    "action": "insert",
+    "at": "2026-03-20T12:24:58.807230Z",
+    "event_id": "01J9RPMV5TKB8WX3M4F1KZ7QH2",
+    "region": "us",
+    "ca": {
+      "id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
+      "process_date": "2026-10-05",
+      "cash_rate": "5.00",
+      "currency": "text",
+      "cusip": "text",
+      "effective_date": "2026-10-05",
+      "isin": "text",
+      "payable_date": "2026-10-05",
+      "stock_movements": [
+        {
+          "cusip": "text",
+          "isin": "text",
+          "new_rate": "1",
+          "source_rate": "10",
+          "symbol": "text"
+        }
+      ],
+      "symbol": "text"
+    },
+    "event_type": "reorganization_corporateaction_event"
+  },
+  {
+    "action": "insert",
+    "at": "2026-03-20T12:24:58.807230Z",
+    "event_id": "01J9RPMV5TKB8WX3M4F1KZ7QH2",
+    "region": "us",
+    "ca": {
+      "id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
+      "process_date": "2026-10-05",
+      "currency": "text",
+      "ex_date": "2026-10-05",
+      "new_cusip": "text",
+      "new_isin": "text",
+      "new_rate": "1",
+      "new_symbol": "text",
+      "old_cusip": "text",
+      "old_isin": "text",
+      "old_rate": "10",
+      "payable_date": "2026-10-05",
+      "record_date": "2026-10-05",
+      "symbol": "text"
+    },
+    "event_type": "reverse_split_corporateaction_event"
+  },
+  {
+    "action": "insert",
+    "at": "2026-03-20T12:24:58.807230Z",
+    "event_id": "01J9RPMV5TKB8WX3M4F1KZ7QH2",
+    "region": "us",
+    "ca": {
+      "id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
+      "process_date": "2026-10-05",
+      "currency": "text",
+      "ex_date": "2026-10-05",
+      "expiration_date": "2026-10-05",
+      "new_cusip": "text",
+      "new_isin": "text",
+      "new_symbol": "text",
+      "payable_date": "2026-10-05",
+      "rate": "0.25",
+      "record_date": "2026-10-05",
+      "source_cusip": "text",
+      "source_isin": "text",
+      "source_symbol": "text"
+    },
+    "event_type": "rights_distribution_corporateaction_event"
+  },
+  {
+    "action": "insert",
+    "at": "2026-03-20T12:24:58.807230Z",
+    "event_id": "01J9RPMV5TKB8WX3M4F1KZ7QH2",
+    "region": "us",
+    "ca": {
+      "id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
+      "process_date": "2026-10-05",
+      "currency": "text",
+      "due_bill_redemption_date": "2026-10-05",
+      "ex_date": "2026-10-05",
+      "new_cusip": "text",
+      "new_isin": "text",
+      "new_rate": "0.5",
+      "new_symbol": "text",
+      "payable_date": "2026-10-05",
+      "record_date": "2026-10-05",
+      "source_cusip": "text",
+      "source_isin": "text",
+      "source_rate": "1",
+      "source_symbol": "text"
+    },
+    "event_type": "spin_off_corporateaction_event"
+  },
+  {
+    "action": "insert",
+    "at": "2026-03-20T12:24:58.807230Z",
+    "event_id": "01J9RPMV5TKB8WX3M4F1KZ7QH2",
+    "region": "us",
+    "ca": {
+      "id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
+      "process_date": "2026-10-05",
+      "acquiree_cusip": "text",
+      "acquiree_isin": "text",
+      "acquiree_rate": "1",
+      "acquiree_symbol": "text",
+      "acquirer_cusip": "text",
+      "acquirer_isin": "text",
+      "acquirer_rate": "0.5",
+      "acquirer_symbol": "text",
+      "cash_rate": "10.00",
+      "currency": "text",
+      "effective_date": "2026-10-05",
+      "payable_date": "2026-10-05"
+    },
+    "event_type": "stock_and_cash_merger_corporateaction_event"
+  },
+  {
+    "action": "insert",
+    "at": "2026-03-20T12:24:58.807230Z",
+    "event_id": "01J9RPMV5TKB8WX3M4F1KZ7QH2",
+    "region": "us",
+    "ca": {
+      "id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
+      "process_date": "2026-10-05",
+      "additional_rate": "0.05",
+      "currency": "text",
+      "cusip": "text",
+      "ex_date": "2026-10-05",
+      "isin": "text",
+      "payable_date": "2026-10-05",
+      "rate": "1.05",
+      "record_date": "2026-10-05",
+      "symbol": "text"
+    },
+    "event_type": "stock_dividend_corporateaction_event"
+  },
+  {
+    "action": "insert",
+    "at": "2026-03-20T12:24:58.807230Z",
+    "event_id": "01J9RPMV5TKB8WX3M4F1KZ7QH2",
+    "region": "us",
+    "ca": {
+      "id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
+      "process_date": "2026-10-05",
+      "acquiree_cusip": "text",
+      "acquiree_isin": "text",
+      "acquiree_rate": "1",
+      "acquiree_symbol": "text",
+      "acquirer_cusip": "text",
+      "acquirer_isin": "text",
+      "acquirer_rate": "0.75",
+      "acquirer_symbol": "text",
+      "currency": "text",
+      "effective_date": "2026-10-05",
+      "payable_date": "2026-10-05"
+    },
+    "event_type": "stock_merger_corporateaction_event"
+  },
+  {
+    "action": "insert",
+    "at": "2026-03-20T12:24:58.807230Z",
+    "event_id": "01J9RPMV5TKB8WX3M4F1KZ7QH2",
+    "region": "us",
+    "ca": {
+      "id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
+      "process_date": "2026-10-05",
+      "alternate_cusip": "text",
+      "alternate_isin": "text",
+      "alternate_rate": "1",
+      "alternate_symbol": "text",
+      "currency": "text",
+      "effective_date": "2026-10-05",
+      "new_cusip": "text",
+      "new_isin": "text",
+      "new_rate": "1",
+      "new_symbol": "text",
+      "old_cusip": "text",
+      "old_isin": "text",
+      "old_rate": "1",
+      "old_symbol": "text",
+      "payable_date": "2026-10-05"
+    },
+    "event_type": "unit_split_corporateaction_event"
+  },
+  {
+    "action": "insert",
+    "at": "2026-03-20T12:24:58.807230Z",
+    "event_id": "01J9RPMV5TKB8WX3M4F1KZ7QH2",
+    "region": "us",
+    "ca": {
+      "id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
+      "process_date": "2026-10-05",
+      "currency": "text",
+      "cusip": "text",
+      "isin": "text",
+      "symbol": "text"
+    },
+    "event_type": "worthless_removal_corporateaction_event"
+  }
+]

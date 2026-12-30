@@ -1,0 +1,16 @@
+[
+  {
+    "at": "2026-01-05T10:28:23.163857Z",
+    "description": "End-of-day balances are now available.",
+    "event_id": "01F535Y1FVY8WZHE763HCNS8SZ",
+    "system_date": "2026-01-05",
+    "type": "eod_balances_ready"
+  },
+  {
+    "at": "2026-10-05T14:30:00.123456Z",
+    "description": "text",
+    "event_id": "01K6Q6ZJ7M2X3T0E4B9N8RCW5D",
+    "system_date": "2026-10-05",
+    "type": "eod_balances_ready"
+  }
+]

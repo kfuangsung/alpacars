@@ -1,0 +1,87 @@
+[
+  {
+    "at": "2026-10-05T14:30:00.123456Z",
+    "belongs_to_id_reference": "text",
+    "belongs_to_kind": "account",
+    "category": "accounts",
+    "correspondent": "text",
+    "created_by_id_reference": "text",
+    "created_by_kind": "admin",
+    "event_id": "01K6Q6ZJ7M2X3T0E4B9N8RCW5D",
+    "note": "text",
+    "replaces_event_id": "01K6Q6ZJ7M2X3T0E4B9N8RCW5D",
+    "type": "note_admin_event",
+    "visibility": "internal",
+    "context": {
+      "text": "x"
+    }
+  },
+  {
+    "at": "2026-10-05T14:30:00.123456Z",
+    "belongs_to_id_reference": "text",
+    "belongs_to_kind": "account",
+    "category": "accounts",
+    "correspondent": "text",
+    "created_by_id_reference": "text",
+    "created_by_kind": "admin",
+    "event_id": "01K6Q6ZJ7M2X3T0E4B9N8RCW5D",
+    "note": "text",
+    "replaces_event_id": "01K6Q6ZJ7M2X3T0E4B9N8RCW5D",
+    "type": "liquidation_admin_event",
+    "visibility": "internal",
+    "context": {
+      "available_qty": "1.5",
+      "error": "text",
+      "reason": "text",
+      "requested_qty": "1.5",
+      "symbol": "text"
+    }
+  },
+  {
+    "at": "2026-10-05T14:30:00.123456Z",
+    "belongs_to_id_reference": "text",
+    "belongs_to_kind": "account",
+    "category": "accounts",
+    "correspondent": "text",
+    "created_by_id_reference": "text",
+    "created_by_kind": "admin",
+    "event_id": "01K6Q6ZJ7M2X3T0E4B9N8RCW5D",
+    "note": "text",
+    "replaces_event_id": "01K6Q6ZJ7M2X3T0E4B9N8RCW5D",
+    "type": "transaction_cancel_admin_event",
+    "visibility": "internal",
+    "context": {
+      "entry_type": "text",
+      "external_id": "text",
+      "transaction_id": "61e69015-8549-4bfd-b9c3-01e75843f47d"
+    }
+  },
+  {
+    "at": "2026-10-05T14:30:00.123456Z",
+    "belongs_to_id_reference": "text",
+    "belongs_to_kind": "account",
+    "category": "accounts",
+    "correspondent": "text",
+    "created_by_id_reference": "text",
+    "created_by_kind": "admin",
+    "event_id": "01K6Q6ZJ7M2X3T0E4B9N8RCW5D",
+    "note": "text",
+    "replaces_event_id": "01K6Q6ZJ7M2X3T0E4B9N8RCW5D",
+    "type": "acats_status_admin_event",
+    "visibility": "internal",
+    "context": {
+      "acats_id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
+      "status_details": {
+        "broker_name": "text",
+        "broker_number": "text",
+        "dtcc_reject_reason": "ACCOUNT_TITLE_MISMATCH",
+        "dtcc_status": "REVIEW",
+        "rejection_message": "text",
+        "transfer_direction": "INCOMING",
+        "transfer_status": "IN_PROGRESS",
+        "transfer_type": "FULL"
+      },
+      "transfer_identifier": "text"
+    }
+  }
+]

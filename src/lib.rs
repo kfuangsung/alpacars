@@ -129,6 +129,10 @@
 //! }
 //! ```
 //!
+//! Account activities, corporate actions and the Broker API's events are Server-Sent Events: the
+//! clients' `get_*_events` methods return an [`EventStream`](common::events::EventStream), which
+//! can replay past events before going live (see [`common::events`]).
+//!
 //! # Errors
 //!
 //! A non-2xx response becomes [`AlpacaError::Api`] with the HTTP status and Alpaca's `code` and

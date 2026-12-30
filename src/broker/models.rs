@@ -2,10 +2,12 @@ use crate::broker::enums::*;
 pub use crate::broker::requests::{
     AccountDrip, BankExtraFields, Identification, RebalanceCondition,
 };
-use crate::trading::enums::AccountStatus;
+use crate::common::de::{decimal_string, empty_as_none};
+use crate::trading::enums::{AccountStatus, TradeEvent};
 use crate::trading::models::Order;
 use jiff::{civil::Date, Timestamp};
 use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, HashMap};
 use uuid::Uuid;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -538,4 +540,439 @@ pub struct Settlement {
 pub struct SettlementsResponse {
     pub settlements: Vec<Settlement>,
     pub next_page_token: Option<String>,
+}
+
+/// A change to an account's cash interest program.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct AccountCashInterestEvent {
+    pub currency: Option<String>,
+    pub status_from: Option<String>,
+    pub status_to: Option<String>,
+    pub apr_tier_name_from: Option<String>,
+    pub apr_tier_name_to: Option<String>,
+}
+
+/// A change to an account's fully paid securities lending (FPSL) in one market.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct AccountFpslMarketEvent {
+    pub status_from: Option<String>,
+    pub status_to: Option<String>,
+    pub tier_from: Option<String>,
+    pub tier_to: Option<String>,
+}
+
+/// A change to an account's fully paid securities lending (FPSL).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct AccountFpslEvent {
+    #[serde(rename = "US")]
+    pub us: Option<AccountFpslMarketEvent>,
+}
+
+/// A change to an account's approved options level.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct OptionsApprovalEvent {
+    pub approved_level_from: Option<u32>,
+    pub approved_level_to: Option<u32>,
+}
+
+/// Result of an account's KYC checks. The keys of the maps are reason identifiers such as
+/// `IDENTITY_VERIFICATION`; Alpaca sends an empty object as each value.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct KycResults {
+    #[serde(default, deserialize_with = "empty_as_none")]
+    pub summary: Option<KycSummary>,
+    pub accept: Option<BTreeMap<String, serde_json::Value>>,
+    pub indeterminate: Option<BTreeMap<String, serde_json::Value>>,
+    pub reject: Option<BTreeMap<String, serde_json::Value>>,
+    pub additional_information: Option<String>,
+}
+
+/// The old and new value of an account setting.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct AdminConfigurationChange {
+    /// `None` when the setting had its default value.
+    #[serde(default, deserialize_with = "decimal_string")]
+    pub from: Option<String>,
+    #[serde(default, deserialize_with = "decimal_string")]
+    pub to: Option<String>,
+}
+
+/// Why an account may only close positions.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct RestrictToLiquidationReasons {
+    pub ach_return: Option<bool>,
+    pub position_to_equity_ratio: Option<bool>,
+    pub unspecified: Option<bool>,
+}
+
+/// Changes to the settings Alpaca or the broker puts on an account. Only what changed is set, and
+/// a flag holds its new value.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct AdminConfigurationsEvent {
+    pub allow_instant_ach: Option<bool>,
+    pub disable_algodash_access: Option<bool>,
+    pub disable_api_key: Option<bool>,
+    pub disable_crypto: Option<bool>,
+    pub disable_day_trading: Option<bool>,
+    pub disable_fractional: Option<bool>,
+    pub disable_shorting: Option<bool>,
+    pub incoming_transfers_blocked: Option<bool>,
+    pub outgoing_transfers_blocked: Option<bool>,
+    pub acct_daily_transfer_limit: Option<AdminConfigurationChange>,
+    pub max_margin_multiplier: Option<AdminConfigurationChange>,
+    pub max_options_trading_level: Option<AdminConfigurationChange>,
+    pub restrict_to_liquidation_reasons: Option<RestrictToLiquidationReasons>,
+}
+
+/// A change to an account. Only the parts that changed are set.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct AccountStatusEvent {
+    /// ULID. Sorts by time; pass it to `EventRange::after` to resume.
+    pub event_ulid: String,
+    /// Kept by Alpaca for backward compatibility and not sent to new partners; use `event_ulid`.
+    pub event_id: Option<u64>,
+    pub at: Timestamp,
+    pub account_id: Uuid,
+    pub account_number: Option<String>,
+    #[serde(default, deserialize_with = "empty_as_none")]
+    pub status_from: Option<AccountStatus>,
+    #[serde(default, deserialize_with = "empty_as_none")]
+    pub status_to: Option<AccountStatus>,
+    #[serde(default, deserialize_with = "empty_as_none")]
+    pub crypto_status_from: Option<AccountStatus>,
+    #[serde(default, deserialize_with = "empty_as_none")]
+    pub crypto_status_to: Option<AccountStatus>,
+    pub reason: Option<String>,
+    /// The account was blocked (`true`) or unblocked (`false`).
+    pub account_blocked: Option<bool>,
+    /// Trading was blocked (`true`) or allowed again (`false`).
+    pub trading_blocked: Option<bool>,
+    pub kyc_results: Option<KycResults>,
+    pub options: Option<OptionsApprovalEvent>,
+    pub cash_interest: Option<AccountCashInterestEvent>,
+    pub fpsl: Option<AccountFpslEvent>,
+    pub admin_configurations: Option<AdminConfigurationsEvent>,
+}
+
+/// A non-trading activity such as a journal, fee, dividend or interest payment.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct NonTradingActivityEvent {
+    /// ULID. Sorts by time; pass it to `EventRange::after` to resume.
+    pub event_ulid: String,
+    /// Kept by Alpaca for backward compatibility and not sent to new partners; use `event_ulid`.
+    pub event_id: Option<u64>,
+    pub at: Timestamp,
+    pub id: Uuid,
+    pub account_id: Uuid,
+    /// For example `JNLC`, `FEE`, `INT` or `DIVNRA`.
+    pub entry_type: String,
+    #[serde(default, deserialize_with = "empty_as_none")]
+    pub status: Option<NonTradingActivityStatus>,
+    /// Empty when there is none.
+    pub description: String,
+    #[serde(default, deserialize_with = "empty_as_none")]
+    pub symbol: Option<String>,
+    #[serde(default, deserialize_with = "empty_as_none")]
+    pub cusip: Option<String>,
+    /// Decimal string; `0` for cash.
+    #[serde(default, deserialize_with = "decimal_string")]
+    pub qty: Option<String>,
+    #[serde(default, deserialize_with = "decimal_string")]
+    pub price: Option<String>,
+    #[serde(default, deserialize_with = "decimal_string")]
+    pub per_share_amount: Option<String>,
+    /// Decimal string; `0` when it does not apply.
+    #[serde(default, deserialize_with = "decimal_string")]
+    pub net_amount: Option<String>,
+    #[serde(default, deserialize_with = "empty_as_none")]
+    pub settle_date: Option<Date>,
+    #[serde(default, deserialize_with = "empty_as_none")]
+    pub system_date: Option<Date>,
+}
+
+/// A change of a journal's status.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct JournalStatusEvent {
+    /// ULID. Sorts by time; pass it to `EventRange::after` to resume.
+    pub event_id: String,
+    pub at: Timestamp,
+    pub journal_id: Uuid,
+    pub entry_type: JournalEntryType,
+    /// `None` on a journal's first event.
+    #[serde(default, deserialize_with = "empty_as_none")]
+    pub status_from: Option<JournalStatus>,
+    pub status_to: JournalStatus,
+    pub description: Option<String>,
+    pub idempotency_key: Option<Uuid>,
+    #[serde(default, deserialize_with = "empty_as_none")]
+    pub idempotency_key_type: Option<IdempotencyKeyType>,
+    /// Why a journal submitted in a batch failed.
+    pub batch_error_message: Option<String>,
+}
+
+/// A change of a journal's status, from the v1 stream. [`JournalStatusEvent`] replaces it.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct LegacyJournalStatusEvent {
+    /// ULID. Sorts by time; pass it to `EventRange::after` to resume.
+    pub event_ulid: String,
+    /// Kept by Alpaca for backward compatibility and not sent to new partners; use `event_ulid`.
+    pub event_id: Option<u64>,
+    pub at: Timestamp,
+    pub journal_id: Uuid,
+    pub entry_type: JournalEntryType,
+    /// `None` on a journal's first event.
+    #[serde(default, deserialize_with = "empty_as_none")]
+    pub status_from: Option<JournalStatus>,
+    pub status_to: JournalStatus,
+}
+
+/// A change of a transfer's status.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct TransferStatusEvent {
+    /// ULID. Sorts by time; pass it to `EventRange::after` to resume.
+    pub event_ulid: String,
+    /// Kept by Alpaca for backward compatibility and not sent to new partners; use `event_ulid`.
+    pub event_id: Option<u64>,
+    pub at: Timestamp,
+    pub account_id: Uuid,
+    pub transfer_id: Uuid,
+    /// `None` on a transfer's first event.
+    #[serde(default, deserialize_with = "empty_as_none")]
+    pub status_from: Option<TransferStatus>,
+    pub status_to: TransferStatus,
+}
+
+/// A change of the status of a transfer, bank or funding wallet. The statuses depend on
+/// `entity_type`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct FundingStatusEvent {
+    /// ULID. Sorts by time; pass it to `EventRange::after` to resume.
+    pub event_id: String,
+    pub at: Timestamp,
+    pub account_id: Uuid,
+    pub correspondent: String,
+    pub entity_type: FundingEntityType,
+    pub entity_id: Uuid,
+    #[serde(default, deserialize_with = "empty_as_none")]
+    pub status_from: Option<String>,
+    pub status_to: String,
+    /// For example why a bank was rejected.
+    pub reason: Option<String>,
+}
+
+/// One leg's execution in a multi-leg options [`TradeUpdateEvent`].
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct TradeUpdateEventLeg {
+    pub order_id: Option<Uuid>,
+    pub execution_id: Option<Uuid>,
+    pub symbol: Option<String>,
+    pub qty: Option<String>,
+    pub price: Option<String>,
+    pub timestamp: Option<Timestamp>,
+    /// Negative on a bust. A later event can list the same execution again, so key commissions by
+    /// `execution_id` rather than adding them up.
+    pub commission: Option<String>,
+}
+
+/// An order event of any account.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct TradeUpdateEvent {
+    /// ULID. Sorts by time; pass it to `EventRange::after` to resume.
+    pub event_id: String,
+    /// When the event was emitted.
+    pub at: Timestamp,
+    pub event: TradeEvent,
+    pub account_id: Uuid,
+    pub order: Order,
+    /// Depends on `event`: for example the time of the fill.
+    pub timestamp: Option<Timestamp>,
+    /// `None` on multi-leg options.
+    pub execution_id: Option<Uuid>,
+    /// The execution a `TradeBust` or `TradeCorrect` applies to.
+    pub previous_execution_id: Option<Uuid>,
+    /// Shares in this execution; can be negative on a bust.
+    pub qty: Option<String>,
+    pub price: Option<String>,
+    /// The position after a fill, negative when short.
+    pub position_qty: Option<String>,
+    /// The position in each leg after a multi-leg options fill, by contract symbol.
+    pub position_qtys: Option<HashMap<String, String>>,
+    /// The executions of a multi-leg options fill.
+    pub legs: Option<Vec<TradeUpdateEventLeg>>,
+    pub settle_date: Option<Date>,
+    pub swap_rate: Option<String>,
+    /// Why the event occurred, when a reason applies: for example `CORPORATE_ACTION`.
+    pub reason: Option<String>,
+}
+
+/// The ACATS transfer an admin action is about.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct AdminActionAcatsStatusDetails {
+    pub transfer_direction: AdminActionAcatsTransferDirection,
+    pub transfer_type: AdminActionAcatsTransferType,
+    pub transfer_status: String,
+    pub dtcc_status: Option<String>,
+    pub dtcc_reject_reason: Option<String>,
+    pub rejection_message: Option<String>,
+    pub broker_name: Option<String>,
+    pub broker_number: Option<String>,
+}
+
+/// Details of an [`AdminActionEvent`]. Which fields are set depends on its `action_type`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct AdminActionContext {
+    /// Liquidation.
+    pub symbol: Option<String>,
+    /// Liquidation.
+    pub requested_qty: Option<String>,
+    /// Liquidation.
+    pub available_qty: Option<String>,
+    /// Liquidation.
+    pub reason: Option<String>,
+    /// Liquidation.
+    pub error: Option<String>,
+    /// Transaction cancel.
+    #[serde(default, deserialize_with = "empty_as_none")]
+    pub transaction_id: Option<Uuid>,
+    /// Transaction cancel.
+    pub external_id: Option<String>,
+    /// Transaction cancel.
+    pub entry_type: Option<String>,
+    /// ACATS status.
+    #[serde(default, deserialize_with = "empty_as_none")]
+    pub acats_id: Option<Uuid>,
+    /// ACATS status.
+    pub transfer_identifier: Option<String>,
+    /// ACATS status.
+    pub status_details: Option<AdminActionAcatsStatusDetails>,
+    /// Any other field, such as those of a note.
+    #[serde(flatten)]
+    pub other: serde_json::Map<String, serde_json::Value>,
+}
+
+/// An action Alpaca staff or systems took, such as a liquidation or a note.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct AdminActionEvent {
+    /// ULID. Sorts by time; pass it to `EventRange::after` to resume.
+    pub event_id: String,
+    pub at: Timestamp,
+    #[serde(rename = "type")]
+    pub action_type: AdminActionType,
+    pub category: AdminActionCategory,
+    pub correspondent: String,
+    pub belongs_to_kind: AdminActionBelongsToKind,
+    /// ID of what the action was taken on.
+    pub belongs_to_id_reference: String,
+    pub created_by_kind: AdminActionCreatedByKind,
+    /// ID of who took the action.
+    pub created_by_id_reference: String,
+    pub note: String,
+    pub visibility: AdminActionVisibility,
+    /// The event this one replaces.
+    #[serde(default, deserialize_with = "empty_as_none")]
+    pub replaces_event_id: Option<String>,
+    pub context: Option<AdminActionContext>,
+}
+
+/// Details of an [`IpoEvent`]. Which fields are set depends on its `verb`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct IpoEventPayload {
+    /// Offering and update.
+    pub name: Option<String>,
+    /// Offering and update.
+    pub ticker_symbol: Option<String>,
+    /// Offering and update.
+    pub min_price: Option<String>,
+    /// Offering and update.
+    pub max_price: Option<String>,
+    /// Offering and update.
+    pub available_to_order: Option<String>,
+    /// Offering and update.
+    pub source: Option<String>,
+    /// Prospectus, 60-minute mail and allocation.
+    pub subject: Option<String>,
+    /// Prospectus.
+    pub prospectus_url: Option<String>,
+    /// 60-minute mail: when the window closes.
+    #[serde(default, deserialize_with = "empty_as_none")]
+    pub sixty_minute_expiration_time: Option<Timestamp>,
+    /// Allocation.
+    pub cusip_id: Option<String>,
+    /// Allocation.
+    pub final_price: Option<String>,
+    /// Allocation.
+    pub allocated_shares: Option<String>,
+    /// Allocation.
+    pub allocated_amount: Option<String>,
+    /// Any field not listed here.
+    #[serde(flatten)]
+    pub other: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A step in an IPO offering.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct IpoEvent {
+    /// ULID. Sorts by time; pass it to `EventRange::after` to resume.
+    pub event_id: String,
+    /// When the event was emitted.
+    pub at: Timestamp,
+    /// When Alpaca received it.
+    pub received_at: Timestamp,
+    pub verb: IpoEventVerb,
+    pub offering_reference: String,
+    /// Only on an `Allocation`.
+    pub account_id: Option<Uuid>,
+    /// Only on an `Allocation`.
+    pub correspondent: Option<String>,
+    /// `None` on an `OfferingCancellation`.
+    pub payload: Option<IpoEventPayload>,
+}
+
+/// A change to a rebalancing portfolio or run.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct RebalancerEvent {
+    /// ULID. Sorts by time; pass it to `EventRange::after` to resume.
+    pub event_id: String,
+    pub at: Timestamp,
+    pub event_type: RebalancerEventType,
+    /// Set on `PortfolioStatusChanged`.
+    pub portfolio: Option<Portfolio>,
+    /// Set on `RunCreated` and `RunStatusChanged`.
+    pub run: Option<RebalancingRun>,
+}
+
+/// Notice that one of Alpaca's daily processes finished.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct SystemEvent {
+    /// ULID. Sorts by time; pass it to `EventRange::after` to resume.
+    pub event_id: String,
+    pub at: Timestamp,
+    #[serde(rename = "type")]
+    pub event_type: SystemEventType,
+    /// The day the event is about.
+    pub system_date: Date,
+    pub description: String,
 }

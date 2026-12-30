@@ -1,0 +1,36 @@
+[
+  {
+    "activity_subtype": "ACATSOUT",
+    "activity_type": "FEE",
+    "at": "2026-12-07T21:04:00.512126Z",
+    "currency": "USD",
+    "details": {
+      "system_date": "2026-12-07"
+    },
+    "event_id": "01M99545003M7W8X2R4N6HJD1E",
+    "executed_at": "2026-12-07T21:04:00.512126Z",
+    "net_amount": "-100",
+    "price": "0",
+    "qty": "0",
+    "ref_id": "62cad0d5-7f4a-40d6-9f50-926675571a3d",
+    "settle_date": "2026-12-07",
+    "status": "executed"
+  },
+  {
+    "activity_subtype": "DTCCOUT",
+    "activity_type": "FEE",
+    "at": "2026-12-07T21:06:30.118274Z",
+    "currency": "USD",
+    "details": {
+      "system_date": "2026-12-07"
+    },
+    "event_id": "01M9958Q368K2P6S9T3Q7MBC5F",
+    "executed_at": "2026-12-07T21:06:30.118274Z",
+    "net_amount": "-50",
+    "price": "0",
+    "qty": "0",
+    "ref_id": "8f14e45f-ceea-4c67-9a3b-2f0a1c9d7e21",
+    "settle_date": "2026-12-07",
+    "status": "executed"
+  }
+]

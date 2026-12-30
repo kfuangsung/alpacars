@@ -1,3 +1,4 @@
+use crate::common::de::empty_as_none;
 use crate::trading::enums::*;
 use jiff::{civil::Date, Timestamp};
 use serde::{Deserialize, Serialize};
@@ -100,6 +101,8 @@ pub struct Order {
     /// When the order expires: the request's `expires_at` for `gtd`, otherwise set by Alpaca
     /// from the time in force and the asset's trading session.
     pub expires_at: Option<Timestamp>,
+    /// Broker API: when cancellation was requested.
+    pub cancel_requested_at: Option<Timestamp>,
     pub canceled_at: Option<Timestamp>,
     pub failed_at: Option<Timestamp>,
     pub replaced_at: Option<Timestamp>,
@@ -146,6 +149,12 @@ pub struct Order {
     pub commission_bps: Option<String>,
     /// Broker API: the order's settlement currency; `None` when it has none.
     pub settlement_currency: Option<String>,
+    /// Broker API: exchange rate of an order in a local currency account.
+    pub swap_rate: Option<String>,
+    /// Broker API: currency conversion fee, in basis points.
+    pub swap_fee_bps: Option<String>,
+    /// Broker API: the order's amounts in US dollars, for a local currency account.
+    pub usd: Option<serde_json::Value>,
     /// The event contract outcome traded; `None` for other asset classes.
     pub event_outcome: Option<EventOutcome>,
     /// Who initiated the order. `None` for orders created before Alpaca added the field
@@ -576,4 +585,85 @@ where
         Some(s) if s.is_empty() => Ok(None),
         Some(s) => s.parse().map(Some).map_err(serde::de::Error::custom),
     }
+}
+
+/// The instrument an [`ActivityEvent`]'s `qty` counts.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ActivityEventAsset {
+    /// Asset ID, or the contract ID for options. Only on trades.
+    pub id: Option<Uuid>,
+    pub symbol: Option<String>,
+    pub cusip: Option<String>,
+    /// Only on trades.
+    pub isin: Option<String>,
+}
+
+/// Details of a trade [`ActivityEvent`].
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct TradeActivityDetails {
+    /// For options, the contract ID.
+    pub asset_id: Uuid,
+    pub symbol: String,
+    pub side: OrderSide,
+    pub execution_type: ActivityExecutionType,
+    pub order_id: Uuid,
+    pub order_status: OrderStatus,
+    pub client_order_id: Option<String>,
+    /// Total filled quantity on the order.
+    pub cum_qty: String,
+    /// Quantity of the order still unfilled.
+    pub leaves_qty: String,
+    pub commission: Option<String>,
+    pub cusip: Option<String>,
+    pub settlement_currency: Option<String>,
+}
+
+/// Details of an [`ActivityEvent`].
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum ActivityEventDetails {
+    Trade(Box<TradeActivityDetails>),
+    /// Every other activity. The reference defines over 40 shapes, chosen by `activity_type` and
+    /// `activity_subtype`, so the fields are left as JSON.
+    NonTrade(serde_json::Map<String, serde_json::Value>),
+}
+
+/// An account activity: a trade, or a non-trade activity such as a dividend, fee or transfer.
+/// Decimals are strings.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ActivityEvent {
+    /// ULID. Sorts by time; pass it to `EventRange::after` to resume.
+    pub event_id: String,
+    /// When the event was emitted.
+    pub at: Timestamp,
+    /// `TRD` for a trade, otherwise a non-trade type such as `FEE`.
+    pub activity_type: String,
+    /// For example `ACATSOUT` or `DTCCOUT` on a transfer fee.
+    #[serde(default, deserialize_with = "empty_as_none")]
+    pub activity_subtype: Option<String>,
+    /// The execution ID of a trade, or the transaction ID of any other activity.
+    pub ref_id: Uuid,
+    /// The `ref_id` of the activity this one corrects or cancels.
+    pub previous_id: Option<Uuid>,
+    /// For example `executed`.
+    pub status: String,
+    pub executed_at: Timestamp,
+    #[serde(default, deserialize_with = "empty_as_none")]
+    pub settle_date: Option<Date>,
+    pub currency: String,
+    pub qty: Option<String>,
+    pub price: Option<String>,
+    /// Positive or negative.
+    pub net_amount: Option<String>,
+    /// What `qty` counts. `None` when `qty` is zero or absent, and on older activities.
+    pub asset: Option<ActivityEventAsset>,
+    /// Exchange rate of a trade.
+    pub swap_rate: Option<String>,
+    /// Currency conversion fee of a trade, in basis points.
+    pub swap_fee_bps: Option<String>,
+    pub details: Option<ActivityEventDetails>,
 }

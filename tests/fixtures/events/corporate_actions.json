@@ -1,0 +1,318 @@
+[
+  {
+    "action": "insert",
+    "at": "2026-03-20T18:00:00.000000Z",
+    "ca": {
+      "currency": "USD",
+      "cusip": "36261K509",
+      "ex_date": "2025-12-26",
+      "id": "98c905a1-08c7-450c-8669-b8e7aee8b44d",
+      "isin": "US36261K5090",
+      "long_term_rate": "0.45855",
+      "payable_date": "2026-01-09",
+      "process_date": "2026-01-08",
+      "record_date": "2025-12-29",
+      "short_term_rate": "0.11019",
+      "symbol": "GCAD"
+    },
+    "event_id": "01KMAGXP2FCJ4NR1TDX8ZWKR6E",
+    "event_type": "capital_gains_distribution_corporateaction_event",
+    "region": "us"
+  },
+  {
+    "action": "insert",
+    "at": "2026-03-20T12:24:58.807230Z",
+    "ca": {
+      "currency": "USD",
+      "cusip": "037833100",
+      "ex_date": "2026-05-09",
+      "foreign": false,
+      "id": "1dbc7685-9517-4a77-a236-8527d49cefdc",
+      "payable_date": "2026-05-15",
+      "process_date": "2026-05-15",
+      "rate": "0.24",
+      "record_date": "2026-05-12",
+      "special": false,
+      "symbol": "AAPL"
+    },
+    "event_id": "01J9RPMV5TKB8WX3M4F1KZ7QH2",
+    "event_type": "cash_dividend_corporateaction_event",
+    "region": "us"
+  },
+  {
+    "action": "insert",
+    "at": "2026-03-20T15:42:11.118274Z",
+    "ca": {
+      "acquiree_cusip": "90184L102",
+      "acquiree_symbol": "TWTR",
+      "acquirer_cusip": "912656104",
+      "acquirer_symbol": "X",
+      "currency": "USD",
+      "effective_date": "2026-04-01",
+      "id": "f8489167-4e4b-431d-a0be-6017ae1cf08a",
+      "payable_date": "2026-04-05",
+      "process_date": "2026-04-01",
+      "rate": "54.20"
+    },
+    "event_id": "01J9RQ5HNZQK7M3RDVJ8XBPCT1",
+    "event_type": "cash_merger_corporateaction_event",
+    "region": "us"
+  },
+  {
+    "action": "insert",
+    "at": "2026-03-19T23:26:46.853262Z",
+    "ca": {
+      "currency": "USD",
+      "cusip": "123456789",
+      "id": "b2f8b1a4-4c4a-4e8e-9c9a-1f3b8a7c5d6e",
+      "lottery_date": "2026-06-08",
+      "lottery_type": "original",
+      "payable_date": "2026-06-15",
+      "price": "25.00",
+      "process_date": "2026-06-10",
+      "record_date": "2026-06-05",
+      "results_publication_date": "2026-06-09",
+      "symbol": "EXMP"
+    },
+    "event_id": "01J9RSGD8JR2A4K7MZNTPVQ5XW",
+    "event_type": "equity_partial_call_corporateaction_event",
+    "region": "us"
+  },
+  {
+    "action": "update",
+    "at": "2026-03-19T22:50:11.729329Z",
+    "ca": {
+      "currency": "USD",
+      "cusip": "67066G104",
+      "ex_date": "2026-06-10",
+      "id": "78467a10-9aa2-4222-8927-abcdef012345",
+      "new_rate": "10",
+      "old_rate": "1",
+      "payable_date": "2026-06-09",
+      "process_date": "2026-06-07",
+      "record_date": "2026-06-06",
+      "symbol": "NVDA"
+    },
+    "event_id": "01KM5CDQXQAE67Z5NHCJZHQ5XV",
+    "event_type": "forward_split_corporateaction_event",
+    "region": "us"
+  },
+  {
+    "action": "insert",
+    "at": "2026-03-20T00:15:42.318901Z",
+    "ca": {
+      "currency": "USD",
+      "id": "c1a2b3c4-d5e6-4f78-8912-abcdef012345",
+      "new_cusip": "30303M102",
+      "new_symbol": "META",
+      "old_cusip": "30303M102",
+      "old_symbol": "FB",
+      "process_date": "2026-06-09"
+    },
+    "event_id": "01KM5CDZN6KX5V8WQ8KXDH917J",
+    "event_type": "name_change_corporateaction_event",
+    "region": "us"
+  },
+  {
+    "action": "insert",
+    "at": "2026-03-20T12:24:52.325158Z",
+    "ca": {
+      "currency": "USD",
+      "cusip": "987654321",
+      "id": "4e5f6a7b-8c9d-4e01-a234-56789abcdef0",
+      "payable_date": "2026-07-03",
+      "process_date": "2026-07-01",
+      "rate": "10.00",
+      "symbol": "XYZ"
+    },
+    "event_id": "01J9RVB6Y4ZK8M3N7QD2WX1RFP",
+    "event_type": "redemption_corporateaction_event",
+    "region": "us"
+  },
+  {
+    "action": "insert",
+    "at": "2026-03-20T13:12:03.500000Z",
+    "ca": {
+      "cash_rate": "5.00",
+      "currency": "USD",
+      "cusip": "111222333",
+      "effective_date": "2026-08-15",
+      "id": "6a7b8c9d-0e1f-4234-5678-90abcdef1234",
+      "payable_date": "2026-08-20",
+      "process_date": "2026-08-15",
+      "stock_movements": [
+        {
+          "cusip": "444555666",
+          "new_rate": "1",
+          "source_rate": "10",
+          "symbol": "NEWCO"
+        }
+      ],
+      "symbol": "OLDCO"
+    },
+    "event_id": "01KM5CE7CNA84WKP9M7T9BM2EX",
+    "event_type": "reorganization_corporateaction_event",
+    "region": "us"
+  },
+  {
+    "action": "insert",
+    "at": "2026-03-20T14:00:00.000000Z",
+    "ca": {
+      "currency": "GBP",
+      "ex_date": "2026-09-01",
+      "id": "7b8c9d0e-1f23-4456-7890-abcdef123456",
+      "new_cusip": "G12345679",
+      "new_isin": "GB0001234568",
+      "new_rate": "1",
+      "old_cusip": "G12345678",
+      "old_isin": "GB0001234567",
+      "old_rate": "20",
+      "payable_date": "2026-09-02",
+      "process_date": "2026-09-01",
+      "record_date": "2026-08-30",
+      "symbol": "EXMP.L"
+    },
+    "event_id": "01KM5CEF44KN9DZNWV9NV456V1",
+    "event_type": "reverse_split_corporateaction_event",
+    "region": "non_us"
+  },
+  {
+    "action": "insert",
+    "at": "2026-03-20T14:30:15.100000Z",
+    "ca": {
+      "currency": "USD",
+      "ex_date": "2026-05-15",
+      "expiration_date": "2026-06-15",
+      "id": "8c9d0e1f-2345-4678-9012-abcdef234567",
+      "new_cusip": "123456790",
+      "new_symbol": "EXMPR",
+      "payable_date": "2026-05-22",
+      "process_date": "2026-05-20",
+      "rate": "0.25",
+      "record_date": "2026-05-18",
+      "source_cusip": "123456789",
+      "source_symbol": "EXMP"
+    },
+    "event_id": "01KM5CEPVKF869Z7RD7EJNP360",
+    "event_type": "rights_distribution_corporateaction_event",
+    "region": "us"
+  },
+  {
+    "action": "update",
+    "at": "2026-03-20T15:00:22.220000Z",
+    "ca": {
+      "currency": "USD",
+      "ex_date": "2026-04-08",
+      "id": "9d0e1f23-4567-4890-1234-abcdef345678",
+      "new_cusip": "9344D2109",
+      "new_rate": "0.241917",
+      "new_symbol": "WBD",
+      "payable_date": "2026-04-11",
+      "process_date": "2026-04-08",
+      "record_date": "2026-04-05",
+      "source_cusip": "00206R102",
+      "source_rate": "1",
+      "source_symbol": "T"
+    },
+    "event_id": "01KM5CEYK2TRA4S2456P21NJZ0",
+    "event_type": "spin_off_corporateaction_event",
+    "region": "us"
+  },
+  {
+    "action": "insert",
+    "at": "2026-03-20T15:30:45.300000Z",
+    "ca": {
+      "acquiree_cusip": "35137L204",
+      "acquiree_rate": "1",
+      "acquiree_symbol": "FOXA",
+      "acquirer_cusip": "254687106",
+      "acquirer_rate": "0.35",
+      "acquirer_symbol": "DIS",
+      "cash_rate": "10.00",
+      "currency": "USD",
+      "effective_date": "2026-05-01",
+      "id": "0e1f2345-6789-4a01-b234-cdef56789012",
+      "payable_date": "2026-05-05",
+      "process_date": "2026-05-01"
+    },
+    "event_id": "01KM5CF6AHE2DGEP087XGX6XDW",
+    "event_type": "stock_and_cash_merger_corporateaction_event",
+    "region": "us"
+  },
+  {
+    "action": "insert",
+    "at": "2026-03-20T16:00:00.400000Z",
+    "ca": {
+      "additional_rate": "0.05",
+      "currency": "USD",
+      "cusip": "123456789",
+      "ex_date": "2026-05-28",
+      "id": "1f234567-89ab-4c01-d234-ef5678901234",
+      "payable_date": "2026-06-01",
+      "process_date": "2026-06-01",
+      "rate": "1.05",
+      "record_date": "2026-05-30",
+      "symbol": "EXMP"
+    },
+    "event_id": "01KM5CFE200AT1VX7S34MY33YT",
+    "event_type": "stock_dividend_corporateaction_event",
+    "region": "us"
+  },
+  {
+    "action": "insert",
+    "at": "2026-03-20T16:30:11.500000Z",
+    "ca": {
+      "acquiree_cusip": "555666777",
+      "acquiree_rate": "1",
+      "acquiree_symbol": "SMLCO",
+      "acquirer_cusip": "222333444",
+      "acquirer_rate": "0.75",
+      "acquirer_symbol": "BIGCO",
+      "currency": "USD",
+      "effective_date": "2026-07-15",
+      "id": "23456789-abcd-4e01-f234-567890123456",
+      "payable_date": "2026-07-18",
+      "process_date": "2026-07-15"
+    },
+    "event_id": "01KM5CFNSFKSQR5SAEEJ783SWY",
+    "event_type": "stock_merger_corporateaction_event",
+    "region": "us"
+  },
+  {
+    "action": "insert",
+    "at": "2026-03-20T17:00:30.600000Z",
+    "ca": {
+      "alternate_cusip": "888999002",
+      "alternate_rate": "0.5",
+      "alternate_symbol": "SPACW",
+      "currency": "USD",
+      "effective_date": "2026-08-01",
+      "id": "3456789a-bcde-4f01-2345-67890abcdef1",
+      "new_cusip": "888999001",
+      "new_rate": "1",
+      "new_symbol": "SPAC",
+      "old_cusip": "888999000",
+      "old_rate": "1",
+      "old_symbol": "SPACU",
+      "payable_date": "2026-08-03",
+      "process_date": "2026-08-01"
+    },
+    "event_id": "01KM5CFXGY9EYPZRTCVJX88FQ8",
+    "event_type": "unit_split_corporateaction_event",
+    "region": "us"
+  },
+  {
+    "action": "delete",
+    "at": "2026-03-20T17:30:00.700000Z",
+    "ca": {
+      "currency": "USD",
+      "cusip": "777888999",
+      "id": "456789ab-cdef-4012-3456-7890abcdef12",
+      "process_date": "2026-09-15",
+      "symbol": "DEADCO"
+    },
+    "event_id": "01KM5CG58DTRZ8RKZY3KNYMN3D",
+    "event_type": "worthless_removal_corporateaction_event",
+    "region": "us"
+  }
+]

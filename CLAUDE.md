@@ -62,7 +62,7 @@ The crate is split into four top-level modules under `src/`, each independent an
 - `trading/` — `TradingClient` (orders, positions, assets, watchlists, options contracts, locates, tokenization) and `TradingStream` (WebSocket trade-update events) against the paper/live trading REST + stream APIs.
 - `broker/` — `BrokerClient` for the Broker API (account management, ACH/bank transfers, journals, rebalancing, tokenization). Always uses HTTP Basic auth, unlike Trading/Data clients.
 - `data/` — market data, split further into `historical/` (one file per asset class: `stock.rs`, `crypto.rs`, `option.rs`, `event_contract.rs`, `index.rs`, `global_stock.rs` (the v3 non-US endpoints), `news.rs`, `corporate_actions.rs`, `screener.rs`; `paging.rs` holds the generic `get_all`/`get_latest` that new symbol-keyed endpoints should use) and `live/` (per-asset-class WebSocket stream wrappers over the shared `websocket.rs` connection primitive).
-- `common/` — shared plumbing used by every domain: `RestClient` (auth, retry, request execution) and `base_url` (all REST/WS endpoint constants for paper/live/sandbox environments).
+- `common/` — shared plumbing used by every domain: `RestClient` (auth, retry, request execution), `events.rs` (Server-Sent Events streams) and `base_url` (all REST/WS endpoint constants for paper/live/sandbox environments).
 
 When adding a new endpoint, follow the existing domain's file split rather than inventing a new grouping.
 
@@ -90,6 +90,15 @@ Trading-stream and market-data-stream are separate implementations, not a shared
 - `data/live/websocket.rs` (`DataStreamConnection`) — sends `auth` and `subscribe` as single JSON objects (channel keys camelCase: `updatedBars`, `dailyBars`), and accepts JSON text frames and msgpack binary frames. The option stream accepts msgpack only, so `OptionDataStream` uses `Encoding::Msgpack`: a `Content-Type: application/msgpack` handshake header and msgpack frames. In msgpack, `t` arrives as the msgpack Timestamp extension, which `deserialize_timestamp` in `data/models.rs` handles. The connection reads on its own task and sends typed `DataStreamEvent`s over a bounded channel, so handlers never stall ping/pong. Frames decode in one pass through a `#[serde(tag = "T")]` wire enum. An error before the subscription is confirmed is fatal (`AlpacaError::Stream`); after it, it goes to `on_error`. `ReconnectPolicy` handles lost sockets. The per-asset-class wrappers in `data/live/{stock,crypto,option,news}.rs` share `StreamCore` and the `shared_stream_methods!` macro (`run`, `into_stream`, `with_reconnect`, `on_error`, `on_connection`, `stop`) and only add their `subscribe_*` methods, URL and dispatch.
 
 Through 0.10.0 every data stream sent `auth`/`subscribe` wrapped in an array, which Alpaca rejects with `400 invalid syntax`. The option stream had a URL that 404s and sent JSON. No data stream ever worked against the live servers, yet the suite was green, because `tests/data_stream.rs` asserted the crate's own array frames. Stream fixtures, like REST ones, must come from the docs' examples ("Real-time Stock/Crypto/Option Data", "Streaming Market Data"), never from what the crate sends.
+
+### Event streams (SSE)
+
+`common/events.rs` holds `EventStream<T>` (a `futures_util::Stream` over `RestClient::get_events`) and `EventRange`. A new stream is a payload model plus a one-line client method. Notes:
+
+- The Broker v1 streams name their ULID ends `since_ulid`/`until_ulid`; `v1_event_query` in `broker/client.rs` renames them, so callers always use `EventRange`.
+- Payloads whose shape depends on a type field (`AdminActionEvent`, `IpoEvent`, `CorporateActionEvent`) are one struct with optional fields, so an unseen type still parses.
+- `tests/fixtures/events/*.json` hold the reference's examples, and objects built from its schemas with every property set. `tests/event_streams.rs` fails if a model drops any of them.
+- Without credentials, the Broker and sandbox data hosts answer 401 to any path, so that proves nothing about a URL. The paper trading and production data hosts answer 404 to unknown paths.
 
 ### Historical data auto-pagination
 
