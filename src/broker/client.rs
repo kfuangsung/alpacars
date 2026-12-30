@@ -5,8 +5,10 @@ use crate::common::client::{base_url, RestClient};
 use crate::error::AlpacaError;
 use crate::trading::enums::ActivityType;
 use crate::trading::models::{
-    Asset, Calendar, Clock, ClosePositionResponse, Order, Position, TradeAccount, Watchlist,
+    Asset, Calendar, Clock, ClosePositionResponse, MarketCalendar, MarketClocksResponse, Order,
+    Position, TradeAccount, Watchlist,
 };
+use crate::trading::requests::{GetMarketCalendarRequest, GetMarketClocksRequest};
 use uuid::Uuid;
 
 /// Async client for the Alpaca Broker API.
@@ -662,6 +664,32 @@ impl BrokerClient {
         filters: Option<&GetCalendarRequest>,
     ) -> Result<Vec<Calendar>, AlpacaError> {
         self.client.get("/calendar", filters).await
+    }
+
+    /// Trading calendar for a market (`GET /v2/calendar/{market}`), with every session.
+    /// `market` is a MIC, BIC or acronym such as `XNYS`, `LSE` or `XWBO`; see the Broker API
+    /// reference for the full list.
+    pub async fn get_market_calendar(
+        &self,
+        market: &str,
+        filter: Option<&GetMarketCalendarRequest>,
+    ) -> Result<MarketCalendar, AlpacaError> {
+        self.client
+            .with_api_version("v2")
+            .get(&format!("/calendar/{market}"), filter)
+            .await
+    }
+
+    /// The clock of several markets (`GET /v2/clock`): the phase each is in, and when it next
+    /// opens and closes.
+    pub async fn get_market_clocks(
+        &self,
+        filter: Option<&GetMarketClocksRequest>,
+    ) -> Result<MarketClocksResponse, AlpacaError> {
+        self.client
+            .with_api_version("v2")
+            .get("/clock", filter)
+            .await
     }
 
     // ── Watchlists (per account) ──────────────────────────────────────────────

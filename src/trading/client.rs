@@ -294,6 +294,18 @@ impl TradingClient {
             .await
     }
 
+    /// The clock of several markets (`GET /v3/clock`): the phase each is in, and when it next
+    /// opens and closes.
+    pub async fn get_market_clocks(
+        &self,
+        filter: Option<&GetMarketClocksRequest>,
+    ) -> Result<MarketClocksResponse, AlpacaError> {
+        self.client
+            .with_api_version("v3")
+            .get("/clock", filter)
+            .await
+    }
+
     // ── Watchlists ────────────────────────────────────────────────────────────
 
     pub async fn get_watchlists(&self) -> Result<Vec<Watchlist>, AlpacaError> {

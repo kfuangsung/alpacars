@@ -136,7 +136,7 @@ async fn test_get_market_calendar() {
     Mock::given(method("GET"))
         .and(path("/v3/calendar/XNYS"))
         .and(query_param("start", "2025-01-02"))
-        .and(query_param("timezone", "America/New_York"))
+        .and(query_param("timezone", "UTC"))
         .respond_with(ResponseTemplate::new(200).set_body_string(
             r#"{
               "market": {"acronym": "NYSE", "name": "New York Stock Exchange", "timezone": "America/New_York", "mic": "XNYS"},
@@ -160,7 +160,7 @@ async fn test_get_market_calendar() {
     let filter = GetMarketCalendarRequest {
         start: Some(jiff::civil::date(2025, 1, 2)),
         end: None,
-        timezone: Some("America/New_York".to_string()),
+        timezone: Some("UTC".to_string()),
     };
     let cal = client
         .get_market_calendar("XNYS", Some(&filter))

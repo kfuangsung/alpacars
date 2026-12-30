@@ -64,6 +64,7 @@ fn test_every_response_enum_has_unknown_fallback() {
         alpacars::data::enums::EventContractStatus,
         alpacars::data::enums::EventContractType,
         alpacars::trading::enums::BrokerReason,
+        alpacars::trading::enums::MarketPhase,
         alpacars::trading::enums::OrderOrigin,
         alpacars::trading::enums::OrderType,
         alpacars::trading::enums::OrderSide,

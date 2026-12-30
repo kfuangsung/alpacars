@@ -828,3 +828,23 @@ pub enum EventOutcome {
     #[serde(other)]
     Unknown,
 }
+
+/// The phase a market is in.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+#[non_exhaustive]
+pub enum MarketPhase {
+    Closed,
+    Overnight,
+    /// Pre-market.
+    Pre,
+    /// The core session.
+    Core,
+    Lunch,
+    /// After hours.
+    Post,
+    /// A value this version of the crate does not recognize yet. Alpaca adds values over
+    /// time; this keeps such responses parseable. Not meaningful to send in a request.
+    #[serde(other)]
+    Unknown,
+}

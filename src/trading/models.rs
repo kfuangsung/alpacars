@@ -216,6 +216,27 @@ pub struct Clock {
     pub next_close: Timestamp,
 }
 
+/// The state of one market, from the multi-market clock.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct MarketClock {
+    pub market: Market,
+    /// The time on the clock.
+    pub timestamp: Timestamp,
+    pub is_market_day: bool,
+    pub next_market_open: Timestamp,
+    pub next_market_close: Timestamp,
+    pub phase: MarketPhase,
+    /// When the current phase ends.
+    pub phase_until: Timestamp,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct MarketClocksResponse {
+    pub clocks: Vec<MarketClock>,
+}
+
 /// Market calendar for one market (`GET /v3/calendar/{market}`).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[non_exhaustive]

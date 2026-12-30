@@ -46,7 +46,7 @@ The design mirrors `alpaca-py` closely so that anyone familiar with the Python S
 | 📈 | **Trading API** | Orders (market, limit, stop, bracket, OTO, OCO, trailing-stop, multi-leg, DMA routing), positions, assets, watchlists, options contracts, locates (hard-to-borrow), tokenization |
 | 🏦 | **Broker API** | Account management, agreements, documents, ACH/bank transfers, journals, portfolio rebalancing, subscriptions, tokenization, ACATS transfers (Beta) |
 | 🪙 | **Tokenization** | Mint tokenized assets and look up requests by Alpaca, client, or issuer ID — on both Trading and Broker |
-| 🕰️ | **Historical market data** | Stocks, crypto, options, event contracts, indices, news, screener (most actives, movers) — bars, quotes and trades auto-paginate |
+| 🕰️ | **Historical market data** | US and non-US stocks, crypto, options, event contracts, indices, news, screener (most actives, movers) — bars, quotes and trades auto-paginate |
 | 📡 | **Live streaming** | Stocks, crypto, options, and news WebSocket streams, as per-event-type handlers or a `Stream`; opt-in reconnects; JSON and msgpack frames |
 | 🔐 | **Three auth modes** | API key headers, OAuth Bearer token, HTTP Basic (Broker) |
 | 🔄 | **Retry with exponential backoff** | Automatic retry on HTTP 429 / 504 — wait doubles each attempt (3 s → 6 s → 12 s), capped at 60 s |
@@ -304,6 +304,7 @@ CI additionally runs the suite on **macOS and Windows**, checks formatting and c
 | 🔔 `TradingStream` | Trading | Real-time trade updates via WebSocket |
 | 🏦 `BrokerClient` | Broker | Account management, agreements, funding, journals, rebalancing, tokenization, ACATS (Beta) |
 | 📈 `StockHistoricalDataClient` | Data | Bars, quotes, trades, snapshots (auto-paginated) |
+| 🌍 `GlobalStockHistoricalDataClient` | Data | Stocks on non-US exchanges: bars, quotes, trades, snapshots |
 | ₿ `CryptoHistoricalDataClient` | Data | Bars, quotes, trades, orderbook, snapshots |
 | 🎯 `OptionHistoricalDataClient` | Data | Bars, trades, quotes, snapshots, option chains |
 | 🔮 `EventContractHistoricalDataClient` | Data | Event contract series, events, contracts; bars, quotes, trades, snapshots |

@@ -793,6 +793,89 @@ pub struct IndexValue {
     pub value: f64,
 }
 
+// ── Global stocks ─────────────────────────────────────────────────────────────
+
+/// A bar of a stock on a non-US exchange. Every amount is a decimal.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct GlobalStockBar {
+    /// `TICKER:MIC`, filled from the response's map key.
+    #[serde(rename = "S", default)]
+    pub symbol: String,
+    #[serde(rename = "t")]
+    pub timestamp: Timestamp,
+    #[serde(rename = "o")]
+    pub open: String,
+    #[serde(rename = "h")]
+    pub high: String,
+    #[serde(rename = "l")]
+    pub low: String,
+    #[serde(rename = "c")]
+    pub close: String,
+    #[serde(rename = "v")]
+    pub volume: String,
+    /// Number of trades, an integer that Alpaca sends as a string.
+    #[serde(rename = "n")]
+    pub trade_count: String,
+    /// Volume-weighted average price.
+    #[serde(rename = "vw")]
+    pub vwap: String,
+}
+
+/// The best bid and offer of a stock on a non-US exchange. Every amount is a decimal.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct GlobalStockQuote {
+    /// `TICKER:MIC`, filled from the response's map key.
+    #[serde(rename = "S", default)]
+    pub symbol: String,
+    #[serde(rename = "t")]
+    pub timestamp: Timestamp,
+    #[serde(rename = "bp")]
+    pub bid_price: String,
+    #[serde(rename = "bs")]
+    pub bid_size: String,
+    #[serde(rename = "ap")]
+    pub ask_price: String,
+    #[serde(rename = "as")]
+    pub ask_size: String,
+}
+
+/// A trade of a stock on a non-US exchange. Price and size are decimals.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct GlobalStockTrade {
+    /// `TICKER:MIC`, filled from the response's map key.
+    #[serde(rename = "S", default)]
+    pub symbol: String,
+    #[serde(rename = "t")]
+    pub timestamp: Timestamp,
+    /// `None` when the venue publishes none.
+    #[serde(rename = "i")]
+    pub trade_id: Option<String>,
+    /// MIC of the venue that executed it, which can differ from the one in `symbol`.
+    #[serde(rename = "m")]
+    pub venue: String,
+    #[serde(rename = "p")]
+    pub price: String,
+    #[serde(rename = "s")]
+    pub size: String,
+}
+
+/// A stock's latest trade and quote, and its minute, daily and previous daily bars.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct GlobalStockSnapshot {
+    /// `TICKER:MIC`, filled from the response's map key.
+    #[serde(default)]
+    pub symbol: String,
+    pub latest_trade: Option<GlobalStockTrade>,
+    pub latest_quote: Option<GlobalStockQuote>,
+    pub minute_bar: Option<GlobalStockBar>,
+    pub daily_bar: Option<GlobalStockBar>,
+    pub prev_daily_bar: Option<GlobalStockBar>,
+}
+
 /// Models whose symbol is the key of the map they arrive in rather than a field of the payload.
 pub(crate) trait SetSymbol {
     fn set_symbol(&mut self, symbol: &str);
@@ -810,6 +893,18 @@ macro_rules! set_symbol_field {
 set_symbol_field!(Bar, Quote, Trade, Orderbook);
 set_symbol_field!(EventContractBar, EventContractQuote, EventContractTrade);
 set_symbol_field!(IndexBar, IndexValue);
+set_symbol_field!(GlobalStockBar, GlobalStockQuote, GlobalStockTrade);
+
+impl SetSymbol for GlobalStockSnapshot {
+    fn set_symbol(&mut self, symbol: &str) {
+        self.symbol = symbol.to_string();
+        self.latest_trade.set_symbol(symbol);
+        self.latest_quote.set_symbol(symbol);
+        self.minute_bar.set_symbol(symbol);
+        self.daily_bar.set_symbol(symbol);
+        self.prev_daily_bar.set_symbol(symbol);
+    }
+}
 
 impl SetSymbol for EventContractSnapshot {
     fn set_symbol(&mut self, symbol: &str) {

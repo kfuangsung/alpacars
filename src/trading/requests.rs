@@ -547,9 +547,20 @@ pub struct GetMarketCalendarRequest {
     pub start: Option<Date>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub end: Option<Date>,
-    /// IANA timezone the session times are expressed in (they are parsed to UTC either way).
+    /// Only `UTC`; the market's own timezone by default. Session times are parsed to instants
+    /// either way.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub timezone: Option<String>,
+}
+
+/// Which markets to get the clock of, and for when.
+#[derive(Debug, Clone, Serialize, Default)]
+pub struct GetMarketClocksRequest {
+    /// MICs, BICs or acronyms, for example `XNYS` or `LSE`; the reference lists them all.
+    pub markets: Vec<String>,
+    /// Use this time instead of the current one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub time: Option<Timestamp>,
 }
 
 #[derive(Debug, Clone, Serialize, Default)]

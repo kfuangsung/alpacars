@@ -4,6 +4,7 @@ use alpacars::broker::client::BrokerClient;
 use alpacars::data::historical::corporate_actions::CorporateActionsClient;
 use alpacars::data::historical::crypto::CryptoHistoricalDataClient;
 use alpacars::data::historical::event_contract::EventContractHistoricalDataClient;
+use alpacars::data::historical::global_stock::GlobalStockHistoricalDataClient;
 use alpacars::data::historical::index::IndexHistoricalDataClient;
 use alpacars::data::historical::news::NewsClient;
 use alpacars::data::historical::option::OptionHistoricalDataClient;
@@ -45,6 +46,10 @@ pub fn option_client(base_url: &str) -> OptionHistoricalDataClient {
 
 pub fn event_contract_client(base_url: &str) -> EventContractHistoricalDataClient {
     EventContractHistoricalDataClient::new_with_url("test-key", "test-secret", base_url).unwrap()
+}
+
+pub fn global_stock_client(base_url: &str) -> GlobalStockHistoricalDataClient {
+    GlobalStockHistoricalDataClient::new_with_url("test-key", "test-secret", base_url).unwrap()
 }
 
 pub fn index_client(base_url: &str) -> IndexHistoricalDataClient {

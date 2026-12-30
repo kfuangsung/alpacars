@@ -870,3 +870,21 @@ fn test_settlement_enums_match_reference() {
         SettlementStatus::Unknown,
     );
 }
+
+#[test]
+fn test_market_phase_and_global_feed_match_reference() {
+    use alpacars::data::enums::GlobalStockFeed;
+    use alpacars::trading::enums::MarketPhase;
+    // clock-1 phase.
+    assert_round_trips(
+        &["closed", "overnight", "pre", "core", "lunch", "post"],
+        MarketPhase::Unknown,
+    );
+    // stockv3bars stock_v3_historical_feed, the same list as stock_v3_latest_feed.
+    let feeds = ["delayed_xlon", "euroctp", "xetr", "xhkg", "xlon", "xsau"];
+    assert_round_trips_strict::<GlobalStockFeed>(&feeds);
+    for feed in feeds {
+        let parsed: GlobalStockFeed = serde_json::from_value(json!(feed)).unwrap();
+        assert_eq!(parsed.as_str(), feed);
+    }
+}

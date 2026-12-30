@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.12.0] - 2026-12-30
 
-Synced with Alpaca's changelog through 2026-12-23: event contract and index market data, and who initiated an order. Migrating:
+Synced with Alpaca's changelog through 2026-12-23: event contract, index and non-US stock data, and who initiated an order. Migrating:
 - `GetTokenizationRequestsRequest` struct literals need `limit: None` (or `..Default::default()`).
 - `StockDataStream` with `DataFeed::Boats` or `DataFeed::Overnight` now streams that feed; it used to stream IEX.
 
@@ -19,6 +19,8 @@ Synced with Alpaca's changelog through 2026-12-23: event contract and index mark
 ### Added
 - `EventContractHistoricalDataClient`: event contract (prediction market) series, events, contracts and categories; historical bars, quotes and trades (auto-paginated); latest bars, quotes and trades; and snapshots.
 - `IndexHistoricalDataClient`: historical (auto-paginated) and latest index bars and values. In beta at Alpaca, and each index needs its own subscription.
+- `GlobalStockHistoricalDataClient`: bars, quotes, trades (auto-paginated), latest data and snapshots of stocks on non-US exchanges (`/v3/stocks/{feed}`), with every `GlobalStockFeed`, including the new `DelayedXlon`.
+- `get_market_clocks` on `TradingClient` and `BrokerClient`, and `BrokerClient::get_market_calendar`: the phase, sessions and holidays of markets worldwide.
 - `Order.origin` (`OrderOrigin`: `Client`, `Partner`, `Broker`) and `Order.broker_reason` (`BrokerReason`: `OptionsExpiration`, `MarginCall`, `Manual`), which tell apart the orders Alpaca itself initiated. Also on order legs and trade updates.
 - `BrokerClient::get_jit_daily_trading_limit`: the just-in-time (JIT) daily limit and its usage, per currency.
 - `BrokerClient::get_jit_settlements` and `get_instant_funding_settlements`, with status filters and paging.
