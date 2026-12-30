@@ -42,6 +42,8 @@ fn test_every_response_enum_has_unknown_fallback() {
         alpacars::broker::enums::FeePaymentMethod,
         alpacars::broker::enums::JournalEntryType,
         alpacars::broker::enums::JournalStatus,
+        alpacars::broker::enums::JitAssetClass,
+        alpacars::broker::enums::SettlementStatus,
         alpacars::broker::enums::PortfolioStatus,
         alpacars::broker::enums::WeightType,
         alpacars::broker::enums::RunType,

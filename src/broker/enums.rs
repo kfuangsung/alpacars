@@ -1634,3 +1634,36 @@ pub enum RunStatus {
     #[serde(other)]
     Unknown,
 }
+
+/// The two groups of assets with separate just-in-time (JIT) limits and settlements.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum JitAssetClass {
+    /// Equities and options.
+    UsEquity,
+    Crypto,
+    /// A value this version of the crate does not recognize yet. Alpaca adds values over
+    /// time; this keeps such responses parseable. Not meaningful to send in a request.
+    #[serde(other)]
+    Unknown,
+}
+
+/// Status of an instant funding or JIT settlement.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+#[non_exhaustive]
+pub enum SettlementStatus {
+    /// Created and waiting to be processed.
+    Pending,
+    /// Waiting for additional funds to be deposited.
+    AwaitingAdditionalFunds,
+    /// All transactions are reconciled.
+    Completed,
+    /// Processing failed; see the settlement's `reason`.
+    Failed,
+    /// A value this version of the crate does not recognize yet. Alpaca adds values over
+    /// time; this keeps such responses parseable. Not meaningful to send in a request.
+    #[serde(other)]
+    Unknown,
+}

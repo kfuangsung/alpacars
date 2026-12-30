@@ -20,6 +20,8 @@ Synced with Alpaca's changelog through 2026-12-23: event contract and index mark
 - `EventContractHistoricalDataClient`: event contract (prediction market) series, events, contracts and categories; historical bars, quotes and trades (auto-paginated); latest bars, quotes and trades; and snapshots.
 - `IndexHistoricalDataClient`: historical (auto-paginated) and latest index bars and values. In beta at Alpaca, and each index needs its own subscription.
 - `Order.origin` (`OrderOrigin`: `Client`, `Partner`, `Broker`) and `Order.broker_reason` (`BrokerReason`: `OptionsExpiration`, `MarginCall`, `Manual`), which tell apart the orders Alpaca itself initiated. Also on order legs and trade updates.
+- `BrokerClient::get_jit_daily_trading_limit`: the just-in-time (JIT) daily limit and its usage, per currency.
+- `BrokerClient::get_jit_settlements` and `get_instant_funding_settlements`, with status filters and paging.
 - `DataFeed::Bruce` (Bruce ATS, overnight and weekend trading), for historical and latest data and `StockDataStream`.
 - `StockHistoricalDataClient::get_stock_exchange_codes`, with an optional feed: feeds can use one code for different venues.
 - `Trade.trade_reporting_facility` on stock trades.

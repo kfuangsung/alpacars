@@ -854,3 +854,19 @@ fn test_event_contract_enums_match_reference() {
         EventContractStatus::Unknown,
     );
 }
+
+#[test]
+fn test_settlement_enums_match_reference() {
+    use alpacars::broker::enums::{JitAssetClass, SettlementStatus};
+    // get-v1-jit-settlements JITAssetClass and SettlementStatus.
+    assert_round_trips(&["crypto", "us_equity"], JitAssetClass::Unknown);
+    assert_round_trips(
+        &[
+            "PENDING",
+            "AWAITING_ADDITIONAL_FUNDS",
+            "COMPLETED",
+            "FAILED",
+        ],
+        SettlementStatus::Unknown,
+    );
+}

@@ -464,3 +464,78 @@ pub struct AcatsContraBroker {
     #[serde(rename = "type")]
     pub broker_type: AcatsContraBrokerType,
 }
+
+/// A correspondent's just-in-time (JIT) daily net buying limit and what is using it. Amounts
+/// are decimals.
+///
+/// For equities, read `currencies`: Alpaca keeps the top-level amounts only for backward
+/// compatibility. For crypto, the top-level amounts are the limit.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct JitDailyTradingLimit {
+    pub correspondent: String,
+    /// Buying stops once `in_use_limit` reaches this.
+    pub daily_net_limit: String,
+    /// What counts against the limit now: `executed_buys` - `executed_sells` + `open_buys`,
+    /// plus `cash_held` when present. Resets at 8 PM ET.
+    pub in_use_limit: String,
+    pub executed_buys: String,
+    pub executed_sells: String,
+    pub open_buys: String,
+    /// For information: does not reduce `in_use_limit` until executed.
+    pub open_sells: String,
+    /// Reserved for cash-secured puts. `None` for correspondents without US options.
+    pub cash_held: Option<String>,
+    /// One entry per configured currency, sorted by code. `None` for crypto.
+    pub currencies: Option<Vec<JitCurrencyLimit>>,
+}
+
+/// The JIT daily limit for one asset currency, in that currency. Amounts are decimals.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct JitCurrencyLimit {
+    pub currency: String,
+    /// Buying in this currency stops once `in_use_limit` reaches this; `"0"` is a limit of zero.
+    pub daily_net_limit: String,
+    /// What counts against the limit now: `executed_buys` - `executed_sells` + `open_buys`,
+    /// plus `cash_held` when present. Resets at 8 PM ET.
+    pub in_use_limit: String,
+    pub executed_buys: String,
+    pub executed_sells: String,
+    pub open_buys: String,
+    /// For information: does not reduce `in_use_limit` until executed.
+    pub open_sells: String,
+    /// Reserved for cash-secured puts. `None` for correspondents without US options.
+    pub cash_held: Option<String>,
+}
+
+/// An instant funding or JIT settlement.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct Settlement {
+    pub id: Uuid,
+    pub status: SettlementStatus,
+    /// A decimal.
+    pub total_amount: String,
+    /// Instant funding only: the interest accrued on the settled transfers, a decimal.
+    pub interest_amount: Option<String>,
+    /// JIT only.
+    pub currency: Option<String>,
+    pub asset_class: Option<JitAssetClass>,
+    pub source_account_number: Option<String>,
+    pub additional_info: Option<String>,
+    /// Why the settlement failed.
+    pub reason: Option<String>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+    pub completed_at: Option<Timestamp>,
+}
+
+/// Settlements, newest first. `next_page_token` is set only when the request had a `limit` and
+/// more remain.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct SettlementsResponse {
+    pub settlements: Vec<Settlement>,
+    pub next_page_token: Option<String>,
+}

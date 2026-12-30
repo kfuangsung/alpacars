@@ -1,3 +1,4 @@
+use crate::broker::enums::JitAssetClass;
 use crate::broker::models::*;
 use crate::broker::requests::*;
 use crate::common::client::{base_url, RestClient};
@@ -374,6 +375,41 @@ impl BrokerClient {
                 &format!("/accounts/{}/transfers/{}", account_id, transfer_id),
                 None::<&()>,
             )
+            .await
+    }
+
+    // ── Instant Funding & JIT ─────────────────────────────────────────────────
+
+    /// The correspondent's just-in-time (JIT) daily trading limit and its real-time usage.
+    /// Equities and options share one limit; crypto has its own. `None` means `UsEquity`.
+    pub async fn get_jit_daily_trading_limit(
+        &self,
+        asset_class: Option<JitAssetClass>,
+    ) -> Result<JitDailyTradingLimit, AlpacaError> {
+        #[derive(serde::Serialize)]
+        struct Params {
+            asset_class: Option<JitAssetClass>,
+        }
+        self.client
+            .get("/transfers/jit/limits", Some(&Params { asset_class }))
+            .await
+    }
+
+    /// The correspondent's JIT settlements.
+    pub async fn get_jit_settlements(
+        &self,
+        filter: Option<&ListSettlementsRequest>,
+    ) -> Result<SettlementsResponse, AlpacaError> {
+        self.client.get("/jit/settlements", filter).await
+    }
+
+    /// The correspondent's instant funding settlements.
+    pub async fn get_instant_funding_settlements(
+        &self,
+        filter: Option<&ListSettlementsRequest>,
+    ) -> Result<SettlementsResponse, AlpacaError> {
+        self.client
+            .get("/instant_funding/settlements", filter)
             .await
     }
 

@@ -894,3 +894,16 @@ pub struct EstimateOrderRequest {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub swap_fee_bps: Option<u32>,
 }
+
+/// Filters and paging for listing instant funding or JIT settlements, newest first.
+#[derive(Debug, Clone, Serialize, Default)]
+pub struct ListSettlementsRequest {
+    /// Empty for every status.
+    pub statuses: Vec<SettlementStatus>,
+    /// 1 to 1000. Without it every settlement is returned, in one response.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u32>,
+    /// `next_page_token` from a previous response.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub page_token: Option<String>,
+}
