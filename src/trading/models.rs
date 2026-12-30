@@ -148,6 +148,11 @@ pub struct Order {
     pub settlement_currency: Option<String>,
     /// The event contract outcome traded; `None` for other asset classes.
     pub event_outcome: Option<EventOutcome>,
+    /// Who initiated the order. `None` for orders created before Alpaca added the field
+    /// (December 2026) and for rebalancing run orders.
+    pub origin: Option<OrderOrigin>,
+    /// Why Alpaca initiated the order; set only when `origin` is `Broker`.
+    pub broker_reason: Option<BrokerReason>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -405,6 +405,23 @@ impl StockHistoricalDataClient {
         Ok(with_symbols(resp.bars.unwrap_or_default()))
     }
 
+    /// The exchange codes used in a feed's trades and quotes, mapped to exchange names. `None`
+    /// means `sip`. Feeds can use one code for different venues, so pass the feed the data
+    /// came from.
+    pub async fn get_stock_exchange_codes(
+        &self,
+        feed: Option<DataFeed>,
+    ) -> Result<HashMap<String, String>, AlpacaError> {
+        #[derive(Serialize)]
+        struct Params {
+            #[serde(skip_serializing_if = "Option::is_none")]
+            feed: Option<DataFeed>,
+        }
+        self.client
+            .get("/stocks/meta/exchanges", Some(&Params { feed }))
+            .await
+    }
+
     /// Fetch snapshots for multiple symbols.
     pub async fn get_stock_snapshot(
         &self,

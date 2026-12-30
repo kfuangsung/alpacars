@@ -46,7 +46,7 @@ The design mirrors `alpaca-py` closely so that anyone familiar with the Python S
 | 📈 | **Trading API** | Orders (market, limit, stop, bracket, OTO, OCO, trailing-stop, multi-leg, DMA routing), positions, assets, watchlists, options contracts, locates (hard-to-borrow), tokenization |
 | 🏦 | **Broker API** | Account management, agreements, documents, ACH/bank transfers, journals, portfolio rebalancing, subscriptions, tokenization, ACATS transfers (Beta) |
 | 🪙 | **Tokenization** | Mint tokenized assets and look up requests by Alpaca, client, or issuer ID — on both Trading and Broker |
-| 🕰️ | **Historical market data** | Stocks, crypto, options, news, screener (most actives, movers) — all endpoints auto-paginate |
+| 🕰️ | **Historical market data** | Stocks, crypto, options, event contracts, indices, news, screener (most actives, movers) — bars, quotes and trades auto-paginate |
 | 📡 | **Live streaming** | Stocks, crypto, options, and news WebSocket streams, as per-event-type handlers or a `Stream`; opt-in reconnects; JSON and msgpack frames |
 | 🔐 | **Three auth modes** | API key headers, OAuth Bearer token, HTTP Basic (Broker) |
 | 🔄 | **Retry with exponential backoff** | Automatic retry on HTTP 429 / 504 — wait doubles each attempt (3 s → 6 s → 12 s), capped at 60 s |
@@ -61,7 +61,7 @@ Add to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-alpacars = "0.11"
+alpacars = "0.12"
 ```
 
 > **Minimum Rust version:** 1.89 — enforced by a dedicated CI job.
@@ -306,6 +306,8 @@ CI additionally runs the suite on **macOS and Windows**, checks formatting and c
 | 📈 `StockHistoricalDataClient` | Data | Bars, quotes, trades, snapshots (auto-paginated) |
 | ₿ `CryptoHistoricalDataClient` | Data | Bars, quotes, trades, orderbook, snapshots |
 | 🎯 `OptionHistoricalDataClient` | Data | Bars, trades, quotes, snapshots, option chains |
+| 🔮 `EventContractHistoricalDataClient` | Data | Event contract series, events, contracts; bars, quotes, trades, snapshots |
+| 📉 `IndexHistoricalDataClient` | Data | Index bars and values, historical and latest (beta at Alpaca) |
 | 📰 `NewsClient` | Data | News articles with optional full content |
 | 🔍 `ScreenerClient` | Data | Most actives, market movers |
 | 🏢 `CorporateActionsClient` | Data | Splits, dividends, spin-offs |

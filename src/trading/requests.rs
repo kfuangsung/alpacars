@@ -399,6 +399,8 @@ pub struct ClosePositionRequest {
 
 #[derive(Debug, Clone, Serialize, Default)]
 pub struct GetPortfolioHistoryRequest {
+    /// A number and a unit (`D`, `W`, `M`, `Y` or `A`, for example `3M`), or `intraday` or
+    /// `all`. Defaults to `1M`; must not be sent when both `start` and `end` are.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub period: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -607,4 +609,9 @@ pub struct GetTokenizationRequestsRequest {
     pub after: Option<Timestamp>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub before: Option<Timestamp>,
+    /// The most requests to return, 1 to 500; 50 by default. Results are ordered newest first
+    /// and there is no page token: to go further back, page with `before` (exclusive), using
+    /// overlapping windows and deduplicating by `tokenization_request_id`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u32>,
 }

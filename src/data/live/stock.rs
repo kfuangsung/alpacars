@@ -144,14 +144,18 @@ impl StockDataStream {
     }
 
     fn ws_url(&self) -> String {
-        let feed_str = match self.feed {
-            DataFeed::Iex => "iex",
-            DataFeed::Sip => "sip",
-            DataFeed::DelayedSip => "delayed_sip",
-            DataFeed::Otc => "otc",
-            _ => "iex",
+        let path = match self.feed {
+            DataFeed::Iex => "v2/iex",
+            DataFeed::Sip => "v2/sip",
+            DataFeed::DelayedSip => "v2/delayed_sip",
+            DataFeed::Otc => "v2/otc",
+            DataFeed::Boats => "v1beta1/boats",
+            DataFeed::Overnight => "v1beta1/overnight",
+            DataFeed::Bruce => "v1beta1/bruce",
+            // Not a feed: Alpaca refuses it, which beats silently streaming another one.
+            DataFeed::Unknown => "v2/unknown",
         };
-        format!("{}/v2/{}", base_url::MARKET_DATA_STREAM, feed_str)
+        format!("{}/{path}", base_url::MARKET_DATA_STREAM)
     }
 
     fn connection(&self) -> DataStreamConnection {
@@ -188,5 +192,29 @@ impl StockDataStream {
 fn call<T>(handler: &Option<Handler<T>>, value: T) {
     if let Some(h) = handler {
         h(value);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Alpaca's "Real-time Stock Data" doc: `v2/{sip,iex,delayed_sip}`, but
+    /// `v1beta1/{boats,overnight}`. `v1beta1/bruce` is not in the doc yet; the server accepts it.
+    #[test]
+    fn test_stock_stream_url_per_feed() {
+        for (feed, path) in [
+            (DataFeed::Sip, "v2/sip"),
+            (DataFeed::Iex, "v2/iex"),
+            (DataFeed::DelayedSip, "v2/delayed_sip"),
+            (DataFeed::Boats, "v1beta1/boats"),
+            (DataFeed::Overnight, "v1beta1/overnight"),
+            (DataFeed::Bruce, "v1beta1/bruce"),
+        ] {
+            assert_eq!(
+                StockDataStream::new("k", "s", feed).ws_url(),
+                format!("wss://stream.data.alpaca.markets/{path}")
+            );
+        }
     }
 }

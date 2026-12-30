@@ -49,11 +49,15 @@ fn test_tokenization_network_matches_reference() {
             "ethereum",
             "hypercore",
             "hyperevm",
+            "ink",
             "mantle",
+            "monad",
+            "optimism",
             "robinhood",
             "solana",
             "ton",
             "tron",
+            "xlayer",
         ],
         TokenizationNetwork::Unknown,
     );
@@ -397,9 +401,9 @@ fn test_broker_account_enums_match_reference() {
         ],
         AgreementType::Unknown,
     );
-    // createaccount TaxIdType: all 236 values.
+    // createaccount TaxIdType: all 242 values.
     assert_round_trips(TAX_ID_TYPES, TaxIdType::Unknown);
-    assert_eq!(TAX_ID_TYPES.len(), 236);
+    assert_eq!(TAX_ID_TYPES.len(), 242);
 }
 
 const TAX_ID_TYPES: &[&str] = &[
@@ -639,6 +643,12 @@ const TAX_ID_TYPES: &[&str] = &[
     "DRIVER_LICENSE",
     "OTHER_GOV_ID",
     "NOT_SPECIFIED",
+    "CZE_RC",
+    "GRC_DSS",
+    "LIE_NIC",
+    "NLD_NIC",
+    "SVK_RC",
+    "SVN_EMSO",
 ];
 
 #[test]
@@ -799,5 +809,48 @@ fn test_trade_event_matches_websocket_doc() {
             "order_cancel_rejected",
         ],
         TradeEvent::Unknown,
+    );
+}
+
+#[test]
+fn test_order_origin_enums_match_reference() {
+    use alpacars::trading::enums::{BrokerReason, OrderOrigin};
+    // postorder Origin and BrokerReason.
+    assert_round_trips(&["client", "partner", "broker"], OrderOrigin::Unknown);
+    assert_round_trips(
+        &["options_expiration", "margin_call", "manual"],
+        BrokerReason::Unknown,
+    );
+}
+
+#[test]
+fn test_data_feed_matches_reference() {
+    use alpacars::data::enums::DataFeed;
+    // stocklatestbars stock_latest_feed, a superset of stockbars stock_historical_feed.
+    assert_round_trips(
+        &[
+            "delayed_sip",
+            "iex",
+            "otc",
+            "sip",
+            "boats",
+            "bruce",
+            "overnight",
+        ],
+        DataFeed::Unknown,
+    );
+}
+
+#[test]
+fn test_event_contract_enums_match_reference() {
+    use alpacars::data::enums::{EventContractStatus, EventContractType};
+    // listeventcontractcontracts event_contract_contract.
+    assert_round_trips(
+        &["binary", "scalar", "multivariate"],
+        EventContractType::Unknown,
+    );
+    assert_round_trips(
+        &["inactive", "active", "closed", "settled"],
+        EventContractStatus::Unknown,
     );
 }

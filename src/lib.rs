@@ -10,7 +10,7 @@
 //! | Trading: orders, positions, assets, watchlists, options, calendar | [`TradingClient`](trading::client::TradingClient) | [`trading`] |
 //! | Trading: live order updates over WebSocket | [`TradingStream`](trading::stream::TradingStream) | [`trading::stream`] |
 //! | Broker: accounts, funding, journals, documents, rebalancing, ACATS | [`BrokerClient`](broker::client::BrokerClient) | [`broker`] |
-//! | Historical stocks, crypto, options, news, screener, corporate actions | `StockHistoricalDataClient`, `CryptoHistoricalDataClient`, … | [`data::historical`] |
+//! | Historical stocks, crypto, options, event contracts, indices, news, screener, corporate actions | `StockHistoricalDataClient`, `CryptoHistoricalDataClient`, … | [`data::historical`] |
 //! | Live stocks, crypto, options, news over WebSocket | `StockDataStream`, `CryptoDataStream`, … | [`data::live`] |
 //!
 //! Each module follows the same layout: `client` (the methods), `requests` (request bodies and

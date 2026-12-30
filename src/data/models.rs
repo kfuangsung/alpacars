@@ -1,4 +1,7 @@
-use crate::data::enums::{MarketType, StockTradeUpdate, TakerSide};
+use crate::data::enums::{
+    EventContractStatus, EventContractType, MarketType, StockTradeUpdate, TakerSide,
+};
+use crate::trading::enums::EventOutcome;
 use jiff::{civil::Date, Timestamp};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -234,6 +237,11 @@ pub struct Trade {
     /// Crypto: whether the taker bought or sold.
     #[serde(rename = "tks")]
     pub taker_side: Option<TakerSide>,
+    /// Stocks: the trade reporting facility, as its one-character SIP code (`B`, `N`, `Q`, `T`,
+    /// or a space for FINRA ADF). `None` when the trade has none; historical trades have it
+    /// from 2026-12-14.
+    #[serde(rename = "f")]
+    pub trade_reporting_facility: Option<String>,
 }
 
 /// Map of symbol → list of trades
@@ -509,7 +517,10 @@ pub struct CashDividend {
 #[non_exhaustive]
 pub struct StockDividend {
     pub symbol: String,
+    /// The share ratio after the distribution: `1.05` for a 5% dividend.
     pub rate: f64,
+    /// The extra shares received per share held (`rate` minus 1): `0.05` for a 5% dividend.
+    pub additional_rate: Option<f64>,
     pub process_date: Option<Date>,
     pub ex_date: Option<Date>,
     pub record_date: Option<Date>,
@@ -552,6 +563,236 @@ pub struct CorporateActionsSet {
     pub next_page_token: Option<String>,
 }
 
+// ── Event contracts ───────────────────────────────────────────────────────────
+
+/// A series: a group of recurring event contract events.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct EventContractSeries {
+    pub exchange: String,
+    /// Unique per exchange.
+    pub symbol: String,
+    pub title: String,
+    pub subtitle: Option<String>,
+    pub description: Option<String>,
+    pub categories: Vec<String>,
+    pub tags: Vec<String>,
+    pub series_type: Option<String>,
+    /// For example `weekly` or `monthly`.
+    pub recurrence_label: Option<String>,
+    /// Lifetime traded volume, a decimal.
+    pub volume: Option<String>,
+    pub updated_at: Timestamp,
+}
+
+/// An event: one or more contracts that resolve from the same real-world outcome.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct EventContractEvent {
+    pub exchange: String,
+    /// Unique per exchange.
+    pub symbol: String,
+    /// The parent series, if the event has one.
+    pub series_symbol: Option<String>,
+    pub title: String,
+    pub subtitle: Option<String>,
+    /// Set only when the request has `include_contracts: Some(true)`.
+    pub contracts: Option<Vec<EventContract>>,
+    pub updated_at: Timestamp,
+}
+
+/// A single tradable event contract.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct EventContract {
+    pub exchange: String,
+    /// Unique per exchange. Pass it to the bars, quotes, trades and snapshot methods.
+    pub symbol: String,
+    pub event_symbol: String,
+    pub contract_type: EventContractType,
+    pub status: EventContractStatus,
+    /// The status as the exchange itself reports it.
+    pub exchange_status: Option<String>,
+    pub title: String,
+    pub subtitle: Option<String>,
+    pub categories: Vec<String>,
+    pub tags: Vec<String>,
+    pub currency: String,
+    pub open_ts: Option<Timestamp>,
+    pub close_ts: Option<Timestamp>,
+    /// Whether the contract may settle before the scheduled window.
+    pub can_close_early: bool,
+    pub expected_resolution_ts: Option<Timestamp>,
+    pub latest_resolution_ts: Option<Timestamp>,
+    /// `yes`, `no`, or a scalar value.
+    pub result: Option<String>,
+    pub settlement_ts: Option<Timestamp>,
+    /// A decimal.
+    pub settlement_value: Option<String>,
+    pub rules_primary: Option<String>,
+    pub rules_secondary: Option<String>,
+    pub updated_at: Timestamp,
+}
+
+/// One page of series; pass `next_page_token` back as `page_token` for the next.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct EventContractSeriesPage {
+    pub series: Vec<EventContractSeries>,
+    pub next_page_token: Option<String>,
+}
+
+/// One page of events; pass `next_page_token` back as `page_token` for the next.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct EventContractEventsPage {
+    pub events: Vec<EventContractEvent>,
+    pub next_page_token: Option<String>,
+}
+
+/// One page of contracts; pass `next_page_token` back as `page_token` for the next.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct EventContractContractsPage {
+    pub contracts: Vec<EventContract>,
+    pub next_page_token: Option<String>,
+}
+
+/// An event contract bar. Prices are always the YES price; prices and volume are decimals.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct EventContractBar {
+    /// The contract symbol, filled from the response's map key.
+    #[serde(rename = "S", default)]
+    pub symbol: String,
+    #[serde(rename = "t")]
+    pub timestamp: Timestamp,
+    #[serde(rename = "o")]
+    pub open: String,
+    #[serde(rename = "h")]
+    pub high: String,
+    #[serde(rename = "l")]
+    pub low: String,
+    #[serde(rename = "c")]
+    pub close: String,
+    /// Number of contracts traded.
+    #[serde(rename = "v")]
+    pub volume: String,
+    #[serde(rename = "n")]
+    pub trade_count: u64,
+    /// Volume-weighted average price.
+    #[serde(rename = "vw")]
+    pub vwap: String,
+}
+
+/// The best bid and ask for both outcomes of an event contract. Prices (between 0 and 1) and
+/// sizes are decimals.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct EventContractQuote {
+    /// The contract symbol, filled from the response's map key.
+    #[serde(rename = "S", default)]
+    pub symbol: String,
+    #[serde(rename = "t")]
+    pub timestamp: Timestamp,
+    #[serde(rename = "x")]
+    pub exchange: String,
+    #[serde(rename = "ybp")]
+    pub yes_bid_price: String,
+    #[serde(rename = "ybs")]
+    pub yes_bid_size: String,
+    /// One minus the best NO bid price.
+    #[serde(rename = "yap")]
+    pub yes_ask_price: String,
+    #[serde(rename = "yas")]
+    pub yes_ask_size: String,
+    #[serde(rename = "nbp")]
+    pub no_bid_price: String,
+    #[serde(rename = "nbs")]
+    pub no_bid_size: String,
+    /// One minus the best YES bid price.
+    #[serde(rename = "nap")]
+    pub no_ask_price: String,
+    #[serde(rename = "nas")]
+    pub no_ask_size: String,
+}
+
+/// An event contract trade.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct EventContractTrade {
+    /// The contract symbol, filled from the response's map key.
+    #[serde(rename = "S", default)]
+    pub symbol: String,
+    #[serde(rename = "t")]
+    pub timestamp: Timestamp,
+    #[serde(rename = "x")]
+    pub exchange: String,
+    /// The YES price, a decimal between 0 and 1, even when `taker_side` is `No`.
+    #[serde(rename = "p")]
+    pub price: String,
+    /// Number of contracts traded, a decimal.
+    #[serde(rename = "s")]
+    pub size: String,
+    /// The outcome side that took liquidity.
+    #[serde(rename = "tks")]
+    pub taker_side: EventOutcome,
+}
+
+/// An event contract's latest trade and quote, and its minute, daily and previous daily bars.
+/// What is missing is `None`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct EventContractSnapshot {
+    /// The contract symbol, filled from the response's map key.
+    #[serde(default)]
+    pub symbol: String,
+    #[serde(rename = "latestTrade")]
+    pub latest_trade: Option<EventContractTrade>,
+    #[serde(rename = "latestQuote")]
+    pub latest_quote: Option<EventContractQuote>,
+    #[serde(rename = "minuteBar")]
+    pub minute_bar: Option<EventContractBar>,
+    #[serde(rename = "dailyBar")]
+    pub daily_bar: Option<EventContractBar>,
+    #[serde(rename = "prevDailyBar")]
+    pub prev_daily_bar: Option<EventContractBar>,
+}
+
+// ── Indices ───────────────────────────────────────────────────────────────────
+
+/// Open, high, low and close of an index's values over an interval.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct IndexBar {
+    /// The index symbol, filled from the response's map key.
+    #[serde(rename = "S", default)]
+    pub symbol: String,
+    #[serde(rename = "t")]
+    pub timestamp: Timestamp,
+    #[serde(rename = "o")]
+    pub open: f64,
+    #[serde(rename = "h")]
+    pub high: f64,
+    #[serde(rename = "l")]
+    pub low: f64,
+    #[serde(rename = "c")]
+    pub close: f64,
+}
+
+/// The value of an index at a point in time.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct IndexValue {
+    /// The index symbol, filled from the response's map key.
+    #[serde(rename = "S", default)]
+    pub symbol: String,
+    #[serde(rename = "t")]
+    pub timestamp: Timestamp,
+    #[serde(rename = "v")]
+    pub value: f64,
+}
+
 /// Models whose symbol is the key of the map they arrive in rather than a field of the payload.
 pub(crate) trait SetSymbol {
     fn set_symbol(&mut self, symbol: &str);
@@ -567,6 +808,19 @@ macro_rules! set_symbol_field {
     };
 }
 set_symbol_field!(Bar, Quote, Trade, Orderbook);
+set_symbol_field!(EventContractBar, EventContractQuote, EventContractTrade);
+set_symbol_field!(IndexBar, IndexValue);
+
+impl SetSymbol for EventContractSnapshot {
+    fn set_symbol(&mut self, symbol: &str) {
+        self.symbol = symbol.to_string();
+        self.latest_trade.set_symbol(symbol);
+        self.latest_quote.set_symbol(symbol);
+        self.minute_bar.set_symbol(symbol);
+        self.daily_bar.set_symbol(symbol);
+        self.prev_daily_bar.set_symbol(symbol);
+    }
+}
 
 impl SetSymbol for Snapshot {
     fn set_symbol(&mut self, symbol: &str) {

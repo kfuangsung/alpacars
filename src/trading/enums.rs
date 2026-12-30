@@ -407,7 +407,8 @@ pub enum ActivityType {
     Ecexp,
     /// External trade.
     Extrd,
-    /// Fee denominated in USD; `activity_sub_type` names the fee.
+    /// Fee denominated in USD; `activity_sub_type` names the fee (for example `ACATSOUT` or
+    /// `DTCCOUT` for a transfer out).
     Fee,
     /// Fixed income maturity.
     Fimat,
@@ -567,6 +568,42 @@ pub enum OrderDestination {
     Memx,
 }
 
+/// Who initiated an order. It follows the account the order belongs to, not the application
+/// that submitted it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+#[non_exhaustive]
+pub enum OrderOrigin {
+    /// The account holder, or an application they authorized.
+    Client,
+    /// A broker partner, or an order placed on its behalf, on an account that belongs to it.
+    Partner,
+    /// Alpaca; [`Order::broker_reason`](crate::trading::models::Order::broker_reason) says why.
+    Broker,
+    /// A value this version of the crate does not recognize yet. Alpaca adds values over
+    /// time; this keeps such responses parseable. Not meaningful to send in a request.
+    #[serde(other)]
+    Unknown,
+}
+
+/// Why Alpaca initiated an order.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum BrokerReason {
+    /// Alpaca closed all or part of an expiring options position before the close on its
+    /// expiration day.
+    OptionsExpiration,
+    /// Alpaca liquidated positions to resolve a margin call.
+    MarginCall,
+    /// No more specific reason, for example an order placed by Alpaca's operations team.
+    Manual,
+    /// A value this version of the crate does not recognize yet. Alpaca adds values over
+    /// time; this keeps such responses parseable. Not meaningful to send in a request.
+    #[serde(other)]
+    Unknown,
+}
+
 /// An order's role within its `bracket`, `oto` or `oco` group (see `Order::group_id`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -640,6 +677,10 @@ pub enum TokenizationNetwork {
     Hyperevm,
     Robinhood,
     Hypercore,
+    Ink,
+    Monad,
+    Optimism,
+    Xlayer,
     /// A value this version of the crate does not recognize yet. Alpaca adds values over
     /// time; this keeps such responses parseable. Not meaningful to send in a request.
     #[serde(other)]

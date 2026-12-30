@@ -42,6 +42,8 @@ pub enum DataFeed {
     Otc,
     Boats,
     Overnight,
+    /// Bruce ATS, overnight and weekend US trading.
+    Bruce,
     /// A value this version of the crate does not recognize yet. Alpaca adds values over
     /// time; this keeps such responses parseable. Not meaningful to send in a request.
     #[serde(other)]
@@ -234,6 +236,35 @@ pub enum TakerSide {
     /// The venue did not report the taker side (`-`).
     #[serde(rename = "-")]
     Unreported,
+    /// A value this version of the crate does not recognize yet. Alpaca adds values over
+    /// time; this keeps such responses parseable. Not meaningful to send in a request.
+    #[serde(other)]
+    Unknown,
+}
+
+/// How an event contract is priced and settled.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+#[non_exhaustive]
+pub enum EventContractType {
+    Binary,
+    Scalar,
+    Multivariate,
+    /// A value this version of the crate does not recognize yet. Alpaca adds values over
+    /// time; this keeps such responses parseable. Not meaningful to send in a request.
+    #[serde(other)]
+    Unknown,
+}
+
+/// Lifecycle state of an event contract on its exchange.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+#[non_exhaustive]
+pub enum EventContractStatus {
+    Inactive,
+    Active,
+    Closed,
+    Settled,
     /// A value this version of the crate does not recognize yet. Alpaca adds values over
     /// time; this keeps such responses parseable. Not meaningful to send in a request.
     #[serde(other)]
